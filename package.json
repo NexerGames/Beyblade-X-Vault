@@ -1,0 +1,109 @@
+{
+  "name": "beyblade-x-vault",
+  "productName": "Beyblade X Vault",
+  "version": "1.0.0",
+  "description": "Unofficial fan-made Beyblade X collection, parts and builds manager",
+  "author": "Nexer",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "dist-electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build:main": "node scripts/build-main.mjs",
+    "build:renderer": "vite build",
+    "build": "npm run build:renderer && npm run build:main",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "start": "electron .",
+    "seed": "node scripts/run-ts.mjs scripts/generate-seed.ts",
+    "dist": "npm run build && electron-builder --win",
+    "seed:meta": "node scripts/run-ts.mjs scripts/generate-meta-seed.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.90.0",
+    "playwright-core": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "ts5": "npm:typescript@^5.9.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "local.beybladexvault.app",
+    "productName": "Beyblade X Vault",
+    "copyright": "Beyblade X Vault by Nexer — unofficial fan-made app",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/catalog-seed.json",
+        "to": "catalog-seed.json"
+      },
+      {
+        "from": "resources/meta-seed.json",
+        "to": "meta-seed.json"
+      }
+    ],
+    "extraFiles": [
+      {
+        "from": "resources/portable-data",
+        "to": "BeybladeXVault-Data"
+      }
+    ],
+    "asar": true,
+    "compression": "normal",
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "BeybladeXVault-Portable-Folder.${ext}"
+    },
+    "portable": {
+      "artifactName": "BeybladeXVault-Portable.exe",
+      "unpackDirName": "BeybladeXVault"
+    },
+    "electronLanguages": [
+      "es",
+      "es-419",
+      "en-US"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    }
+  }
+}

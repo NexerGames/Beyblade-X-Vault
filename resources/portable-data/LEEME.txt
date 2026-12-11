@@ -1,0 +1,9 @@
+BEYBLADE X VAULT — CARPETA DE DATOS PORTABLE
+
+Mientras esta carpeta exista junto a "Beyblade X Vault.exe", la aplicación guarda aquí
+toda tu colección (vault.db), las fotos y las copias de seguridad (subcarpeta "backups").
+
+- Para mover la aplicación a otro equipo o a un USB, copia la carpeta completa del programa.
+- Si borras o renombras esta carpeta, la aplicación usará la carpeta de usuario
+  (%APPDATA%\Beyblade X Vault) en su lugar.
+- No borres esta carpeta si contiene vault.db: ahí están tus datos.

@@ -1,0 +1,41 @@
+// Intenta usar la API de la app de forma maliciosa: todo debe quedar bloqueado.
+import { _electron as electron } from 'playwright-core';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'bxv-sec-'));
+const victim = path.join(outside, 'importante.txt');
+fs.writeFileSync(victim, 'no borrar');
+const app = await electron.launch({ args: ['.'] });
+const win = await app.firstWindow();
+await win.waitForSelector('.sidebar');
+const callApi = (m, a) => win.evaluate(([m, a]) => window.vault.call(m, a), [m, a]);
+const results = [];
+const expectBlocked = async (label, m, a) => {
+  const r = await callApi(m, a);
+  results.push([label, !r.ok && r.error.code === 'forbidden' ? 'BLOQUEADO ✓' : 'PERMITIDO ✗ ' + JSON.stringify(r).slice(0, 120)]);
+};
+await expectBlocked('escribir CSV fuera de la app', 'data.exportCsv', ['pieces', path.join(outside, 'x.csv')]);
+await expectBlocked('exportar catálogo a ruta arbitraria', 'catalog.export', [path.join(outside, 'c.json')]);
+await expectBlocked('borrar un archivo ajeno', 'backup.delete', [victim]);
+await expectBlocked('leer un archivo ajeno como catálogo', 'catalog.previewFile', [victim]);
+await expectBlocked('restaurar desde ruta arbitraria', 'backup.restore', [victim]);
+await expectBlocked('abrir/ejecutar un programa', 'shell.openPath', ['C:\\Windows\\System32\\calc.exe']);
+await expectBlocked('cambiar la carpeta de copias sin diálogo', 'settings.set', [{ backupDir: outside }]);
+const ext = await callApi('shell.openExternal', ['file:///C:/Windows/System32/calc.exe']);
+results.push(['abrir enlace no https', !ext.ok ? 'BLOQUEADO ✓' : 'PERMITIDO ✗']);
+const unknown = await callApi('fs.readFile', ['C:/Windows/win.ini']);
+results.push(['método inexistente', !unknown.ok ? 'BLOQUEADO ✓' : 'PERMITIDO ✗']);
+// Uso legítimo: ruta elegida en el diálogo -> permitida
+const target = path.join(outside, 'inventario.csv');
+await app.evaluate(({ dialog }, f) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: f }); }, target);
+const chosen = await callApi('dialog.save', [{ defaultPath: 'inventario.csv' }]);
+const ok = await callApi('data.exportCsv', ['pieces', chosen.data]);
+results.push(['exportar a ruta elegida en el diálogo', ok.ok && fs.existsSync(target) ? 'FUNCIONA ✓' : 'FALLA ✗ ' + JSON.stringify(ok)]);
+const backup = await callApi('backup.create', ['manual']);
+const del = await callApi('backup.delete', [backup.data.filePath]);
+results.push(['borrar una copia propia de la app', del.ok ? 'FUNCIONA ✓' : 'FALLA ✗ ' + JSON.stringify(del)]);
+results.push(['el archivo ajeno sigue intacto', fs.readFileSync(victim, 'utf8') === 'no borrar' ? 'SÍ ✓' : 'NO ✗']);
+for (const [l, r] of results) console.log(`${r.padEnd(16)} ${l}`);
+await app.close();
+fs.rmSync(outside, { recursive: true, force: true });

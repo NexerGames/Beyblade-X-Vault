@@ -1,0 +1,26 @@
+import { _electron as electron } from 'playwright-core';
+import fs from 'node:fs';
+import path from 'node:path';
+const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
+const app = await electron.launch({ args: ['.'] });
+const win = await app.firstWindow();
+const errors = []; win.on('pageerror', (e) => errors.push(e.message));
+await win.waitForSelector('.sidebar');
+  await win.evaluate(() => { if (!localStorage.getItem('bxv:language')) { localStorage.setItem('bxv:language', 'es'); localStorage.setItem('bxv:legalSeen', '1'); location.reload(); } }).catch(() => {});
+  await win.waitForTimeout(800); await win.waitForSelector('.sidebar');
+const go = async (h) => { await win.evaluate((x) => (location.hash = x), h); await win.waitForTimeout(1200); };
+const shot = async (n) => { await win.waitForTimeout(600); await win.screenshot({ path: path.join(out, n + '.png') }); };
+// Un pack para que haya algo que cruzar
+await go('#/anadir'); await win.fill('input[placeholder^="Busca el pack"]', 'BX-03'); await win.waitForTimeout(900);
+await win.locator('.list-item.clickable').first().click(); await win.waitForTimeout(1200);
+await win.locator('button:has-text("Añadir a mi colección")').click(); await win.waitForTimeout(1500);
+await go('#/competitivo'); await shot('01-combos');
+await win.selectOption('select.input >> nth=0', 'buildable'); await win.waitForTimeout(800); await shot('02-puedo-montar');
+await win.selectOption('select.input >> nth=0', ''); 
+await win.locator('.tab:has-text("Blades")').click(); await win.waitForTimeout(900); await shot('03-blades');
+await win.locator('.tab:has-text("Torneos")').click(); await win.waitForTimeout(900);
+await win.locator('.tourney-head').first().click(); await win.waitForTimeout(3500); await shot('04-torneo');
+await win.locator('.tab:has-text("Combinaciones")').click(); await win.waitForTimeout(800);
+await win.locator('td button:has-text("Build")').first().click(); await win.waitForTimeout(1500); await shot('05-build');
+console.log('url', win.url().split('#')[1], 'errores', errors);
+await app.close();

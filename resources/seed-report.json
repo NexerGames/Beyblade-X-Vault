@@ -1,0 +1,45 @@
+{
+  "syncId": 1,
+  "status": "success",
+  "online": true,
+  "sources": [
+    {
+      "key": "beyblade_wiki",
+      "name": "Beyblade Wiki (Fandom)",
+      "status": "ok",
+      "counts": {
+        "parts": 312,
+        "beyblades": 297,
+        "products": 260
+      },
+      "failures": [],
+      "notes": [
+        "660 páginas analizadas en 31 categorías"
+      ],
+      "durationMs": 31811
+    },
+    {
+      "key": "takaratomy_official",
+      "name": "Takara Tomy — web oficial (lineup)",
+      "status": "ok",
+      "counts": {
+        "parts": 0,
+        "beyblades": 0,
+        "products": 81
+      },
+      "failures": [],
+      "notes": [
+        "81 productos oficiales leídos"
+      ],
+      "durationMs": 2264
+    }
+  ],
+  "staged": {
+    "new": 950,
+    "modified": 0,
+    "conflict": 0,
+    "incomplete": 139,
+    "unchanged": 0,
+    "previouslyRejected": 0
+  }
+}

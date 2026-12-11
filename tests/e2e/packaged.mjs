@@ -1,0 +1,21 @@
+// Verifica el ejecutable empaquetado (fuera del entorno de desarrollo).
+import { _electron as electron } from 'playwright-core';
+import fs from 'node:fs';
+import path from 'node:path';
+const exe = process.argv[2];
+const shotPath = process.argv[3];
+const app = await electron.launch({ executablePath: exe, args: [] });
+const win = await app.firstWindow();
+const errors = [];
+win.on('pageerror', (e) => errors.push(e.message));
+await win.waitForSelector('.sidebar', { timeout: 30000 });
+await win.waitForTimeout(1500);
+const info = await win.evaluate(() => window.vault.call('app.info', []));
+const counts = await win.evaluate(() => window.vault.call('catalog.counts', []));
+console.log('info', JSON.stringify(info.data && { dataDir: info.data.dataDir, portable: info.data.portable, version: info.data.version }));
+console.log('catálogo', JSON.stringify(counts.data));
+await win.evaluate(() => (location.hash = '#/catalogo'));
+await win.waitForTimeout(1200);
+await win.screenshot({ path: shotPath });
+await app.close();
+console.log('db existe:', fs.existsSync(path.join(info.data.dataDir, 'vault.db')), 'errores:', errors.length);
