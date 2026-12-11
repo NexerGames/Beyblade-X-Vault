@@ -8,6 +8,7 @@ import { Alert, Field, Loading, Modal, Spinner, useConfirm, useErrorHandler, use
 import { t as tr, LANGUAGES, getLanguage, setLanguage } from '../i18n';
 import { LegalText } from '../components/Legal';
 import { APP_CONFIG } from '../../shared/appConfig';
+import { downloadUpdate } from '../components/UpdateBanner';
 
 
 export function SettingsPage() {
@@ -174,6 +175,9 @@ export function SettingsPage() {
                     <option value="off">{tr("No")}</option>
                   </select>
                 </Field>
+                <div className="span-all">
+                  <UpdateChecker version={info.version} portableFolder={info.portable} />
+                </div>
               </div>
             </div>
           </div>
@@ -440,6 +444,41 @@ export function SettingsPage() {
           </div>
         </Modal>
       )}
+    </div>
+  );
+}
+
+function UpdateChecker({ version, portableFolder }: { version: string; portableFolder: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<Awaited<ReturnType<typeof call<'app.checkUpdate'>>> | null>(null);
+  const check = async () => {
+    setBusy(true);
+    try {
+      setRes(await call('app.checkUpdate'));
+    } catch {
+      setRes(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="row">
+      <button className="btn sm" onClick={check} disabled={busy}>
+        {busy ? <Spinner size={13} /> : <RotateCcw size={14} />} {tr("Buscar actualizaciones")}
+      </button>
+      <span className="small muted">{tr("Versión instalada: v{0}", version)}</span>
+      {res?.status === 'up_to_date' && <span className="badge ok">{tr("Tienes la última versión")}</span>}
+      {res?.status === 'available' && (
+        <>
+          <span className="badge accent">{tr("Nueva versión: v{0}", res.latest)}</span>
+          <button className="btn primary sm" onClick={() => downloadUpdate(res, portableFolder)}>
+            <Download size={14} /> {tr("Descargar")}
+          </button>
+        </>
+      )}
+      {res?.status === 'unavailable' && <span className="badge">{tr("Todavía no hay versiones publicadas")}</span>}
+      {res?.status === 'offline' && <span className="badge warn">{tr("Sin conexión a Internet")}</span>}
+      {res?.status === 'disabled' && <span className="badge">{tr("Comprobación de versiones no configurada")}</span>}
     </div>
   );
 }

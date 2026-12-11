@@ -1148,5 +1148,20 @@
  "La carpeta de copias debe elegirse con el diálogo": "备份文件夹必须通过对话框选择",
  "Próximamente": "即将推出",
  "Las donaciones todavía no están activadas. ¡Gracias por querer apoyar!": "捐赠功能尚未开启。感谢你愿意支持！",
- "Pronto": "即将"
+ "Pronto": "即将",
+ "¡Nueva versión disponible! v{0}": "有新版本可用！v{0}",
+ "(tienes la v{0})": "（当前为 v{0}）",
+ "Se está descargando en tu navegador. Cuando termine, cierra esta app y abre el archivo nuevo: tu colección se conserva.": "正在浏览器中下载。完成后关闭本应用并打开新文件：你的收藏会保留。",
+ "¿Quieres descargarla?": "要下载吗？",
+ "Ver novedades": "查看更新内容",
+ "Novedades de la v{0}": "v{0} 更新内容",
+ "Ver en GitHub": "在 GitHub 上查看",
+ "Publicada el {0}": "发布于 {0}",
+ "Buscar actualizaciones": "检查更新",
+ "Versión instalada: v{0}": "当前版本：v{0}",
+ "Tienes la última versión": "已是最新版本",
+ "Nueva versión: v{0}": "新版本：v{0}",
+ "Todavía no hay versiones publicadas": "尚未发布任何版本",
+ "Sin conexión a Internet": "无网络连接",
+ "Comprobación de versiones no configurada": "未配置版本检查"
 }

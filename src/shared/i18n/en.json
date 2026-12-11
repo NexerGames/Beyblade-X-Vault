@@ -1148,5 +1148,20 @@
  "La carpeta de copias debe elegirse con el diálogo": "The backup folder must be chosen with the dialog",
  "Próximamente": "Coming soon",
  "Las donaciones todavía no están activadas. ¡Gracias por querer apoyar!": "Donations are not enabled yet. Thanks for wanting to support!",
- "Pronto": "Soon"
+ "Pronto": "Soon",
+ "¡Nueva versión disponible! v{0}": "New version available! v{0}",
+ "(tienes la v{0})": "(you have v{0})",
+ "Se está descargando en tu navegador. Cuando termine, cierra esta app y abre el archivo nuevo: tu colección se conserva.": "It is downloading in your browser. When it finishes, close this app and open the new file: your collection is kept.",
+ "¿Quieres descargarla?": "Do you want to download it?",
+ "Ver novedades": "What's new",
+ "Novedades de la v{0}": "What's new in v{0}",
+ "Ver en GitHub": "View on GitHub",
+ "Publicada el {0}": "Released on {0}",
+ "Buscar actualizaciones": "Check for updates",
+ "Versión instalada: v{0}": "Installed version: v{0}",
+ "Tienes la última versión": "You have the latest version",
+ "Nueva versión: v{0}": "New version: v{0}",
+ "Todavía no hay versiones publicadas": "No versions published yet",
+ "Sin conexión a Internet": "No Internet connection",
+ "Comprobación de versiones no configurada": "Version check not configured"
 }

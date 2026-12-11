@@ -22,6 +22,7 @@ import { useData } from './lib/hooks';
 import { ConfirmProvider, Spinner, ToastProvider, useToast } from './components/ui';
 import { CommandPalette } from './components/CommandPalette';
 import { LanguagePicker, LegalModal, SidebarFooter } from './components/Legal';
+import { UpdateBanner } from './components/UpdateBanner';
 import { getLanguage, setLanguage, type Lang } from './i18n';
 import { Dashboard } from './pages/Dashboard';
 import { CollectionPage } from './pages/Collection';
@@ -209,18 +210,7 @@ function Shell() {
         <SidebarFooter version={info?.version ?? '1.0.0'} portable={!!info?.portable} />
       </nav>
       <main className="main">
-        {update?.newer && (
-          <div className="update-banner">
-            <Download size={16} color="var(--accent)" />
-            <div style={{ flex: 1 }}>{tr("Hay una nueva versión disponible: v{0} (tienes la v{1}).", update.latest, update.current)}</div>
-            <button className="btn primary sm" onClick={() => update.url && call('shell.openExternal', update.url)}>
-              {tr("Descargar")}
-            </button>
-            <button className="btn ghost sm" onClick={() => setUpdate(null)}>
-              {tr("Más tarde")}
-            </button>
-          </div>
-        )}
+        {update?.newer && <UpdateBanner update={update} portableFolder={!!info?.portable} onClose={() => setUpdate(null)} />}
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/coleccion" element={<CollectionPage />} />

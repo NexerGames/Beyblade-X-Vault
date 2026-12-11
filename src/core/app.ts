@@ -25,15 +25,10 @@ import * as meta from './competitive/service';
 import type { MetaPeriod } from './competitive/beywatch';
 import { APP_CONFIG } from '../shared/appConfig';
 import { setCoreLanguage } from './i18n';
+import { checkForUpdate } from './update';
 
 import { tc } from './i18n';
 
-function semverCmp(a: string, b: string) {
-  const pa = a.split(/[.-]/).map((x) => Number(x) || 0);
-  const pb = b.split(/[.-]/).map((x) => Number(x) || 0);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
-  return 0;
-}
 
 export interface AppPaths {
   dataDir: string;
@@ -208,17 +203,8 @@ export function createApi(app: VaultApp) {
       dbSize: ['', '-wal'].reduce((n, ext) => n + (fs.existsSync(app.paths.dbPath + ext) ? fs.statSync(app.paths.dbPath + ext).size : 0), 0),
     }),
     'app.dashboard': () => misc.dashboard(db()),
-    /** Comprueba en GitHub si hay una versión más reciente (sólo si el repositorio está configurado). */
-    'app.checkUpdate': async () => {
-      const repo = APP_CONFIG.githubRepo as string;
-      const current = app.deps.appVersion ?? '1.0.0';
-      if (!repo) return { enabled: false, current, latest: null as string | null, newer: false, url: null as string | null };
-      const r = await app.deps.fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { 'User-Agent': 'BeybladeXVault', Accept: 'application/vnd.github+json' } });
-      if (!r.ok) return { enabled: true, current, latest: null, newer: false, url: null };
-      const j = JSON.parse(await r.text());
-      const latest = String(j.tag_name ?? '').replace(/^v/i, '');
-      return { enabled: true, current, latest, newer: !!latest && semverCmp(latest, current) > 0, url: String(j.html_url ?? `https://github.com/${repo}/releases/latest`) };
-    },
+    /** Comprueba en GitHub Releases si hay una versión más reciente. */
+    'app.checkUpdate': () => checkForUpdate(app.deps.fetch, APP_CONFIG.githubRepo as string, app.deps.appVersion ?? '1.0.0'),
     'app.statistics': () => misc.statistics(db()),
     'app.search': (q: string) => misc.globalSearch(db(), q),
     'settings.get': () => misc.getSettings(db()),

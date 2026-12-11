@@ -1148,5 +1148,20 @@
  "La carpeta de copias debe elegirse con el diálogo": "バックアップフォルダーはダイアログで選択してください",
  "Próximamente": "近日公開",
  "Las donaciones todavía no están activadas. ¡Gracias por querer apoyar!": "寄付はまだ有効になっていません。応援しようと思ってくれてありがとう！",
- "Pronto": "近日"
+ "Pronto": "近日",
+ "¡Nueva versión disponible! v{0}": "新しいバージョンがあります！ v{0}",
+ "(tienes la v{0})": "（現在 v{0}）",
+ "Se está descargando en tu navegador. Cuando termine, cierra esta app y abre el archivo nuevo: tu colección se conserva.": "ブラウザでダウンロード中です。完了したらこのアプリを閉じて新しいファイルを開いてください。コレクションはそのまま残ります。",
+ "¿Quieres descargarla?": "ダウンロードしますか？",
+ "Ver novedades": "新機能を見る",
+ "Novedades de la v{0}": "v{0} の新機能",
+ "Ver en GitHub": "GitHubで見る",
+ "Publicada el {0}": "{0} 公開",
+ "Buscar actualizaciones": "アップデートを確認",
+ "Versión instalada: v{0}": "インストール済みバージョン: v{0}",
+ "Tienes la última versión": "最新バージョンです",
+ "Nueva versión: v{0}": "新バージョン: v{0}",
+ "Todavía no hay versiones publicadas": "まだ公開されたバージョンはありません",
+ "Sin conexión a Internet": "インターネットに接続されていません",
+ "Comprobación de versiones no configurada": "バージョン確認は設定されていません"
 }
