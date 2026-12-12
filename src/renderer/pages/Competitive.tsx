@@ -311,10 +311,37 @@ function CombosTab({ period }: { period: Period }) {
 function BladesTab({ period }: { period: Period }) {
   const { data, loading } = useData(() => call('meta.blades', period), [period]);
   const [onlyOwned, setOnlyOwned] = useState(false);
+  const [showUntiered, setShowUntiered] = useState(false);
   const navigate = useNavigate();
   if (loading && !data) return <Loading />;
   if (!data?.length) return <Empty title={tr("Sin datos de Blades para este periodo")} />;
   const list = data.filter((b) => b.topCuts > 0 && (!onlyOwned || b.owned > 0));
+  // Blades que llegan al top 3 pero sin volumen suficiente para que BEYWATCH.GG les asigne tier.
+  const untiered = list.filter((b) => !b.tier || !TIERS.includes(b.tier)).sort((a, b) => b.topCuts - a.topCuts || b.wins - a.wins);
+  const minTiered = Math.min(...list.filter((b) => b.tier && TIERS.includes(b.tier)).map((b) => b.topCuts));
+  const card = (b: (typeof list)[number]) => (
+    <div key={b.key} className="tier-card" onClick={() => b.partId && navigate(`/catalogo/pieza/${b.partId}`)}>
+      <div className="tier-card-img">
+        <VaultImg imageId={b.imageId} url={b.imageUrl} thumb alt={b.name} />
+      </div>
+      <div className="tier-card-body">
+        <div className="row" style={{ gap: 6 }}>
+          <b className="ellipsis">{b.name}</b>
+          {b.owned > 0 ? <span className="badge ok">×{b.owned}</span> : <span className="badge">{tr("No la tienes")}</span>}
+        </div>
+        {b.nameHasbro && <div className="small muted">{tr("Hasbro:")} {b.nameHasbro}</div>}
+        <div className="small">
+          {b.topCuts} {tr("top cuts ·")} {b.wins} {tr("victorias ·")} <b>{pct(b.firstRate)}</b> {tr("de 1.º · uso")} {pct(b.usage)}
+        </div>
+        {b.bestCombo && (
+          <div className="small" style={{ marginTop: 4 }}>
+            <span className="muted">{tr("Mejor combo:")}</span> <b>{b.bestCombo.displayName}</b>{' '}
+            <Availability a={b.bestCombo.availability} missing={b.bestCombo.missing} parts={b.bestCombo.parts} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
   return (
     <>
       <div className="toolbar">
@@ -329,33 +356,30 @@ function BladesTab({ period }: { period: Period }) {
           <div key={tier} className="tier-row">
             <div className={`tier-label tier-${tier.toLowerCase()}`}>{tier}</div>
             <div className="tier-items">
-              {items.map((b) => (
-                <div key={b.key} className="tier-card" onClick={() => b.partId && navigate(`/catalogo/pieza/${b.partId}`)}>
-                  <div className="tier-card-img">
-                    <VaultImg imageId={b.imageId} url={b.imageUrl} thumb alt={b.name} />
-                  </div>
-                  <div className="tier-card-body">
-                    <div className="row" style={{ gap: 6 }}>
-                      <b className="ellipsis">{b.name}</b>
-                      {b.owned > 0 ? <span className="badge ok">×{b.owned}</span> : <span className="badge">{tr("No la tienes")}</span>}
-                    </div>
-                    {b.nameHasbro && <div className="small muted">{tr("Hasbro:")} {b.nameHasbro}</div>}
-                    <div className="small">
-                      {b.topCuts} {tr("top cuts ·")} {b.wins} {tr("victorias ·")} <b>{pct(b.firstRate)}</b> {tr("de 1.º · uso")} {pct(b.usage)}
-                    </div>
-                    {b.bestCombo && (
-                      <div className="small" style={{ marginTop: 4 }}>
-                        <span className="muted">{tr("Mejor combo:")}</span> <b>{b.bestCombo.displayName}</b>{' '}
-                        <Availability a={b.bestCombo.availability} missing={b.bestCombo.missing} parts={b.bestCombo.parts} />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
+              {items.map(card)}
             </div>
           </div>
         );
       })}
+      {untiered.length > 0 && (
+        <div className="tier-untiered">
+          <div className="row" style={{ gap: 12, alignItems: 'center', marginBottom: 10 }}>
+            <span className="tier tier-none">?</span>
+            <div style={{ flex: 1 }}>
+              <b>{tr("Sin tier · pocos datos")}</b> <span className="muted small">({untiered.length})</span>
+              <div className="small muted">
+                {Number.isFinite(minTiered)
+                  ? tr("Han llegado al top 3, pero con pocos resultados para valorarlos con fiabilidad (en este periodo, el Blade con tier que menos tiene suma {0} top cuts). No significa que sean malos: pueden ser nuevos o jugarse poco.", minTiered)
+                  : tr("Han llegado al top 3, pero con pocos resultados para valorarlos con fiabilidad. No significa que sean malos: pueden ser nuevos o jugarse poco.")}
+              </div>
+            </div>
+            <button className="btn sm" onClick={() => setShowUntiered(!showUntiered)}>
+              {showUntiered ? tr("Ocultar") : tr("Mostrar")}
+            </button>
+          </div>
+          {showUntiered && <div className="tier-items">{untiered.map(card)}</div>}
+        </div>
+      )}
     </>
   );
 }

@@ -1202,5 +1202,8 @@
  "Opcional": "Optional",
  "Aporta poco al meta actual.": "Adds little to the current meta.",
  "Poco útil para competir": "Not very useful for competitive play",
- "Sus piezas casi no aparecen en torneos. Puede merecer la pena por coleccionismo.": "Its parts barely appear in tournaments. It may still be worth it for collecting."
+ "Sus piezas casi no aparecen en torneos. Puede merecer la pena por coleccionismo.": "Its parts barely appear in tournaments. It may still be worth it for collecting.",
+ "Sin tier · pocos datos": "No tier · limited data",
+ "Han llegado al top 3, pero con pocos resultados para valorarlos con fiabilidad (en este periodo, el Blade con tier que menos tiene suma {0} top cuts). No significa que sean malos: pueden ser nuevos o jugarse poco.": "They have reached the top 3, but with too few results to rate them reliably (in this period, the tiered Blade with the fewest has {0} top cuts). That doesn't mean they're bad: they may be new or rarely played.",
+ "Han llegado al top 3, pero con pocos resultados para valorarlos con fiabilidad. No significa que sean malos: pueden ser nuevos o jugarse poco.": "They have reached the top 3, but with too few results to rate them reliably. That doesn't mean they're bad: they may be new or rarely played."
 }

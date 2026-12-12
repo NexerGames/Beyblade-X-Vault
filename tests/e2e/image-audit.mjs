@@ -61,7 +61,7 @@ for (let i = 0; i < 3; i++) { await go('#/competitivo'); await win.locator('td b
 total += await audit('detalle build');
 const routes = ['#/', '#/coleccion', '#/coleccion?tab=packs', '#/coleccion/pack/1', '#/inventario', '#/inventario/pieza/1', '#/mis-builds', '#/builds', '#/catalogo', '#/catalogo?tab=beyblades', '#/catalogo?tab=parts', '#/catalogo/producto/1', '#/catalogo/pieza/1', '#/catalogo/beyblade/1', '#/identificar', '#/competitivo', '#/mejores-compras', '#/historial', '#/buscar?q=Hexa', '#/anadir'];
 for (const r of routes) { await go(r); total += await audit(r); }
-for (const tab of ['Blades', 'Torneos']) { await go('#/competitivo'); await win.locator(`.tab:has-text("${tab}")`).click(); await win.waitForTimeout(1500); total += await audit('competitivo ' + tab); }
+for (const tab of ['Blades', 'Torneos']) { await go('#/competitivo'); await win.locator(`.tab:has-text("${tab}")`).click(); await win.waitForTimeout(1500); if (tab === 'Blades') { await win.locator('.tier-untiered button').click().catch(() => {}); await win.waitForTimeout(2500); } total += await audit('competitivo ' + tab); }
 await win.locator('.tourney-head').first().click(); await win.waitForTimeout(3000); total += await audit('torneo top 3');
 await go('#/identificar'); for (const tab of ['Ratchets', 'Blades']) { await win.locator(`.tab:has-text("${tab}")`).click(); await win.waitForTimeout(1500); total += await audit('identificar ' + tab); }
 await go('#/coleccion'); await win.locator('.btn-group .btn').nth(1).click(); await win.waitForTimeout(900); total += await audit('colección lista');

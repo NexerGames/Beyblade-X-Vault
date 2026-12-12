@@ -2618,3 +2618,7 @@ table.table {
 .buy-part .chip-img { width: 26px; height: 26px; flex: 0 0 26px; border-radius: 7px; overflow: hidden; background: rgba(255, 255, 255, 0.04); }
 .buy-part .chip-img > .ph svg { width: 14px; height: 14px; }
 .buy-thumb { flex: 0 0 72px; }
+
+.tier-untiered { margin-top: 18px; padding: 14px; border-radius: 14px; border: 1px dashed var(--border); background: rgba(255, 255, 255, 0.015); }
+/* En tarjetas estrechas, la lista de piezas que faltan pasa a la línea siguiente en vez de cortarse. */
+.tier-card .badge.danger, .tier-card .badge.warn { white-space: normal; height: auto; line-height: 1.5; flex-wrap: wrap; max-width: 100%; }

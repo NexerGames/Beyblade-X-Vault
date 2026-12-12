@@ -1202,5 +1202,8 @@
  "Opcional": "可选",
  "Aporta poco al meta actual.": "对当前环境帮助不大。",
  "Poco útil para competir": "竞技价值较低",
- "Sus piezas casi no aparecen en torneos. Puede merecer la pena por coleccionismo.": "其零件几乎不出现在赛事中。作为收藏可能仍然值得。"
+ "Sus piezas casi no aparecen en torneos. Puede merecer la pena por coleccionismo.": "其零件几乎不出现在赛事中。作为收藏可能仍然值得。",
+ "Sin tier · pocos datos": "无评级 · 数据不足",
+ "Han llegado al top 3, pero con pocos resultados para valorarlos con fiabilidad (en este periodo, el Blade con tier que menos tiene suma {0} top cuts). No significa que sean malos: pueden ser nuevos o jugarse poco.": "它们进入过前三，但结果太少，无法可靠评级（本期间有评级的Blade中最少的前三入围次数为{0}）。这并不代表它们弱：可能是新品或使用者较少。",
+ "Han llegado al top 3, pero con pocos resultados para valorarlos con fiabilidad. No significa que sean malos: pueden ser nuevos o jugarse poco.": "它们进入过前三，但结果太少，无法可靠评级。这并不代表它们弱：可能是新品或使用者较少。"
 }

@@ -1202,5 +1202,8 @@
  "Opcional": "任意",
  "Aporta poco al meta actual.": "現在のメタへの貢献は小さいです。",
  "Poco útil para competir": "競技向きではない",
- "Sus piezas casi no aparecen en torneos. Puede merecer la pena por coleccionismo.": "パーツは大会でほとんど使われていません。コレクション目的なら価値があるかもしれません。"
+ "Sus piezas casi no aparecen en torneos. Puede merecer la pena por coleccionismo.": "パーツは大会でほとんど使われていません。コレクション目的なら価値があるかもしれません。",
+ "Sin tier · pocos datos": "ティアなし・データ不足",
+ "Han llegado al top 3, pero con pocos resultados para valorarlos con fiabilidad (en este periodo, el Blade con tier que menos tiene suma {0} top cuts). No significa que sean malos: pueden ser nuevos o jugarse poco.": "トップ3入りはしていますが、信頼できる評価をするには結果が少なすぎます（この期間でティアが付いたBladeの最少トップカット数は{0}）。弱いという意味ではなく、新しいか使用者が少ない可能性があります。",
+ "Han llegado al top 3, pero con pocos resultados para valorarlos con fiabilidad. No significa que sean malos: pueden ser nuevos o jugarse poco.": "トップ3入りはしていますが、信頼できる評価をするには結果が少なすぎます。弱いという意味ではなく、新しいか使用者が少ない可能性があります。"
 }
