@@ -42,4 +42,5 @@ jobs:
           files: |
             release/BeybladeXVault-Portable.exe
             release/BeybladeXVault-Portable-Folder.zip
-          generate_release_notes: true
+          body_path: RELEASE_NOTES.md
+          generate_release_notes: false

@@ -17,6 +17,9 @@ The app is free. If it helps you, you can support its development on **[Ko-fi](h
 
 ### Privacy & security
 
+🔒 **All your data is private.** Your collection, parts, builds, prices and wishlist stay **only on your computer**. Nothing is ever sent to the developer or anyone else.
+
+
 - **No servers, no accounts, no telemetry.** The app has no backend: everything runs on the user's own computer and data stays in a local SQLite file.
 - **Network access only when the user asks** (catalog / competitive update, images, new-version check), directly from the user's computer to public sources: `beyblade.fandom.com` (MediaWiki API), `beyblade.takaratomy.co.jp`, `beywatch.gg`, `static.wikia.nocookie.net` (images) and `api.github.com` (latest release). Nothing is sent to the developer.
 - Hardened Electron: context isolation, sandbox, no Node.js in the UI, strict Content-Security-Policy, whitelisted IPC, file access limited to files the user picks in a system dialog or the app's own folders, external links limited to https, browser permissions denied, Electron fuses (no run-as-node, no inspector, asar integrity).
@@ -28,6 +31,8 @@ The app is free. If it helps you, you can support its development on **[Ko-fi](h
 Aplicación de escritorio para Windows que gestiona tu colección personal de Beyblade X (Hasbro y Takara Tomy): packs comprados, **cada pieza física con su identificador**, **montaje original de fábrica inmutable**, montaje actual, builds competitivas, historial y un catálogo global actualizable desde fuentes públicas.
 
 Funciona sin Internet para todo lo relacionado con tu colección. Internet sólo se usa para actualizar el catálogo y mostrar/descargar imágenes del catálogo.
+
+> 🔒 **Privacidad: todos tus datos son privados.** Tu colección, piezas, montajes, builds, precios y lista de deseos se guardan **sólo en tu ordenador**. La app no tiene cuentas, servidores ni estadísticas de uso, y **no envía nada al autor ni a nadie**. Sólo se conecta a Internet cuando tú lo pides (catálogo, datos competitivos, imágenes o buscar una versión nueva) y únicamente a fuentes públicas.
 
 ---
 

@@ -2660,3 +2660,6 @@ table.table {
 .btn.wish-on { color: #ff4d8d; border-color: rgba(255, 77, 141, 0.6); background: rgba(255, 77, 141, 0.12); }
 .wish-fill { fill: currentColor; }
 .list-item .wish-btn { width: 26px; height: 26px; flex: 0 0 26px; }
+
+.legal-privacy { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(43, 255, 164, 0.35); background: rgba(43, 255, 164, 0.07); }
+.legal-privacy svg { flex: 0 0 auto; margin-top: 3px; color: var(--ok); }

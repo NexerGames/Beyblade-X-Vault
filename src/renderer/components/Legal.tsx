@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ExternalLink, Heart, ShieldAlert } from 'lucide-react';
+import { ExternalLink, Heart, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { call } from '../lib/api';
 import { Modal } from './ui';
 import { APP_CONFIG, releasesPage } from '../../shared/appConfig';
@@ -14,6 +14,9 @@ export function LegalText() {
     <div className="stack legal">
       <p>
         <b>{tr('Beyblade X Vault es una aplicación no oficial, hecha por fans para fans y sin ánimo de lucro.')}</b>
+      </p>
+      <p className="legal-privacy">
+        <ShieldCheck size={15} /> <b>{tr('Privacidad: todos tus datos son privados. Tu colección, piezas, montajes, builds, precios y lista de deseos se guardan sólo en tu ordenador. La aplicación no tiene cuentas, servidores ni estadísticas de uso, y no envía nada al autor ni a nadie. Sólo se conecta a Internet cuando tú lo pides (actualizar el catálogo o los datos competitivos, ver imágenes o buscar una versión nueva) y únicamente a fuentes públicas.')}</b>
       </p>
       <p>
         {tr(
@@ -42,7 +45,7 @@ export function LegalText() {
       </p>
       <p>
         {tr(
-          'La aplicación se ofrece «tal cual», sin garantías de ningún tipo. Tus datos se guardan sólo en tu ordenador. Si eres titular de derechos y quieres que se modifique o retire algún contenido, contacta a través del repositorio del proyecto y se atenderá la solicitud.',
+          'La aplicación se ofrece «tal cual», sin garantías de ningún tipo. Si eres titular de derechos y quieres que se modifique o retire algún contenido, contacta a través del repositorio del proyecto y se atenderá la solicitud.',
         )}
       </p>
     </div>
