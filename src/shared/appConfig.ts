@@ -8,7 +8,7 @@ export const APP_CONFIG = {
   githubRepo: 'NexerGames/Beyblade-X-Vault',
   /** Plataformas de donación. Deja la URL vacía en las que no uses. */
   donations: [
-    { id: 'kofi', label: 'Ko-fi', url: 'https://ko-fi.com/nexergames', hint: 'Donación con tarjeta, única o mensual' },
+    { id: 'kofi', label: 'Ko-fi', url: 'https://ko-fi.com/nexergames', hint: 'Donación con tarjeta' },
     { id: 'github', label: 'GitHub Sponsors', url: '', hint: 'Directamente desde GitHub' },
     { id: 'paypal', label: 'PayPal', url: '', hint: 'Donación única con PayPal' },
   ],
