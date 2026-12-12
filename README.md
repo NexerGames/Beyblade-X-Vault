@@ -7,6 +7,10 @@ Track every physical part, keep each Beyblade's factory assembly, plan competiti
 
 > ⚠️ **Disclaimer:** Beyblade X Vault is an unofficial, non-commercial fan project. It is not affiliated with, endorsed, sponsored or approved by TOMY Company, Ltd. (Takara Tomy), Hasbro, Inc. or any other Beyblade rights holder. BEYBLADE, BEYBLADE X and all related names, logos and images are trademarks of their respective owners and are used only to identify products. No official images are distributed with the app. Catalog data: Beyblade Wiki (CC BY-SA 3.0). Tournament data: World Beyblade Organization via BEYWATCH.GG. Rights holders can request changes or removals through this repository's Issues.
 
+### Support
+
+The app is free. If it helps you, you can support its development on **[Ko-fi](https://ko-fi.com/nexergames)** (optional; donations don't unlock anything).
+
 ### License
 
 © 2026 Nexer. **All rights reserved.** You may download the official releases and use the app for free. Copying, modifying, redistributing or reusing the code in other apps is not allowed without written permission. See [LICENSE](LICENSE).

@@ -2144,7 +2144,13 @@ table.table {
   border-radius: 12px;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.025), transparent), var(--surface-2);
   position: relative;
-  overflow: hidden;
+  /* Sin recorte: los desplegables de pieza deben poder salir de la fila. */
+  overflow: visible;
+}
+/* La fila con un desplegable abierto queda por encima de las siguientes. */
+.slot:focus-within,
+.slot:has(.picker-menu) {
+  z-index: 20;
 }
 .slot::before {
   content: '';
@@ -2152,6 +2158,7 @@ table.table {
   left: 0;
   top: 0;
   bottom: 0;
+  border-radius: 12px 0 0 12px;
   width: 3px;
   background: var(--grad);
   opacity: 0.6;
