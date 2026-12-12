@@ -5,7 +5,7 @@ const keys = new Set();
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 for (const f of walk('src/renderer').filter((f) => /\.(tsx?|ts)$/.test(f))) {
   const s = fs.readFileSync(f, 'utf8');
-  for (const m of s.matchAll(/\btr?\((["'])((?:\\.|(?!\1).)*)\1/g)) {
+  for (const m of s.matchAll(/\btr?\(\s*(["'])((?:\\.|(?!\1).)*)\1/g)) {
     try { keys.add(m[1] === '"' ? JSON.parse(`"${m[2]}"`) : m[2].replace(/\\'/g, "'")); } catch {}
   }
 }

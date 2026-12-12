@@ -7,6 +7,10 @@ Track every physical part, keep each Beyblade's factory assembly, plan competiti
 
 > ⚠️ **Disclaimer:** Beyblade X Vault is an unofficial, non-commercial fan project. It is not affiliated with, endorsed, sponsored or approved by TOMY Company, Ltd. (Takara Tomy), Hasbro, Inc. or any other Beyblade rights holder. BEYBLADE, BEYBLADE X and all related names, logos and images are trademarks of their respective owners and are used only to identify products. No official images are distributed with the app. Catalog data: Beyblade Wiki (CC BY-SA 3.0). Tournament data: World Beyblade Organization via BEYWATCH.GG. Rights holders can request changes or removals through this repository's Issues.
 
+### License
+
+© 2026 Nexer. **All rights reserved.** You may download the official releases and use the app for free. Copying, modifying, redistributing or reusing the code in other apps is not allowed without written permission. See [LICENSE](LICENSE).
+
 ### Privacy & security
 
 - **No servers, no accounts, no telemetry.** The app has no backend: everything runs on the user's own computer and data stays in a local SQLite file.
@@ -159,5 +163,7 @@ Sin servidores, sin cuentas y sin telemetría: todo ocurre en el ordenador de ca
 ---
 
 **Aviso legal:** Beyblade X Vault es una aplicación **no oficial, hecha por fans para fans** y sin ánimo de lucro, creada por Nexer. No está afiliada, asociada, autorizada, patrocinada ni respaldada por TOMY Company, Ltd. (Takara Tomy), Hasbro, Inc. ni ningún otro titular de derechos de Beyblade. BEYBLADE, BEYBLADE X y todos los nombres, logotipos e imágenes relacionados son marcas de sus respectivos propietarios y se usan sólo para identificar productos. La app no distribuye imágenes oficiales. Datos del catálogo: Beyblade Wiki (CC BY-SA 3.0) y web oficial de Takara Tomy; datos de torneos: WBO vía BEYWATCH.GG. Las donaciones son voluntarias y no desbloquean nada. Se ofrece «tal cual», sin garantías. Los titulares de derechos pueden solicitar cambios o retiradas a través de las *Issues* del repositorio.
+
+**Licencia:** © 2026 Nexer. **Todos los derechos reservados.** Puedes descargar las versiones oficiales y usar la app gratis. No está permitido copiarla, modificarla, redistribuirla ni reutilizar su código en otras apps sin permiso por escrito. Ver [LICENSE](LICENSE).
 
 Para publicar la app: ver [docs/PUBLICAR_EN_GITHUB.md](docs/PUBLICAR_EN_GITHUB.md).

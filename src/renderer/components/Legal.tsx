@@ -37,6 +37,11 @@ export function LegalText() {
       </p>
       <p>
         {tr(
+          '© 2026 Nexer. Todos los derechos reservados. Puedes descargar las versiones oficiales y usar la aplicación gratis, pero no está permitido copiarla, modificarla, redistribuirla ni reutilizar su código en otras aplicaciones sin permiso por escrito del autor.',
+        )}
+      </p>
+      <p>
+        {tr(
           'La aplicación se ofrece «tal cual», sin garantías de ningún tipo. Tus datos se guardan sólo en tu ordenador. Si eres titular de derechos y quieres que se modifique o retire algún contenido, contacta a través del repositorio del proyecto y se atenderá la solicitud.',
         )}
       </p>

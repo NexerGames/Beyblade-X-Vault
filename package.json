@@ -41,7 +41,7 @@
   "build": {
     "appId": "local.beybladexvault.app",
     "productName": "Beyblade X Vault",
-    "copyright": "Beyblade X Vault by Nexer — unofficial fan-made app",
+    "copyright": "© 2026 Nexer. All rights reserved. Unofficial fan-made app.",
     "directories": {
       "output": "release",
       "buildResources": "build"
