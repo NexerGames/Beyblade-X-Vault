@@ -9,6 +9,7 @@ import { HeroImage } from '../components/images';
 import { LayoutSelect, PartPicker, layoutSlots } from '../components/pickers';
 import { FAMILY_LABEL, KIND_LABEL, PART_KINDS, PRODUCT_TYPES, PRODUCT_TYPE_LABEL, STRATEGY_LABEL, layoutForSlots, type Family, type PartKind, type Slot } from '../../shared/constants';
 
+import { WishButton } from '../components/WishButton';
 import { t as tr } from '../i18n';
 
 type TabKey = 'products' | 'beyblades' | 'parts';
@@ -299,6 +300,9 @@ export function CatalogProductPage() {
             <BrandBadge brandId={p.brandId} />
             <VerificationBadge v={p.verification} />
           </div>
+          <div>
+            <WishButton productId={id} wished={data.wished} label />
+          </div>
           {p.jpName && p.jpName !== p.name && <div className="muted">{p.jpName}</div>}
           <dl className="kv">
             <dt>{tr("Código")}</dt>
@@ -532,6 +536,7 @@ export function CatalogPartPage() {
             <div className="list">
               {data.products.map((pr: any, i: number) => (
                 <div key={i} className="list-item clickable" onClick={() => navigate(`/catalogo/producto/${pr.id}`)}>
+                  <WishButton productId={pr.id} wished={!!pr.wished} />
                   <BrandBadge brandId={pr.brand_id} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="ellipsis">

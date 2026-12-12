@@ -7,6 +7,7 @@ import { kindLabel } from '../lib/format';
 import { BrandBadge, Empty, Lightbox, Loading, Modal, Tabs, VaultImg } from '../components/ui';
 import type { Family } from '../../shared/constants';
 
+import { WishButton } from '../components/WishButton';
 import { t as tr } from '../i18n';
 
 /**
@@ -136,6 +137,7 @@ function PartQuickView({ id, onClose }: { id: number; onClose: () => void }) {
             <div className="stack" style={{ gap: 6, maxHeight: 220, overflow: 'auto' }}>
               {data.products.slice(0, 30).map((pr: any, i: number) => (
                 <div key={i} className="row" style={{ gap: 6 }}>
+                  <WishButton productId={pr.id} wished={!!pr.wished} />
                   <BrandBadge brandId={pr.brand_id} />
                   <span className="mono small">{pr.product_code}</span>
                   <span className="small">{pr.name}</span>

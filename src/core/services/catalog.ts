@@ -143,14 +143,16 @@ export function getPart(db: Db, id: number) {
   assert(r, 'not_found', tc("Pieza de catálogo no encontrada"));
   const part = mapPart(r);
   const products = db.all<any>(
-    `SELECT DISTINCT pr.id, pr.name, pr.product_code, pr.brand_id, pr.product_type, b.name AS beyblade_name, pc.variant_code
+    `SELECT DISTINCT pr.id, pr.name, pr.product_code, pr.brand_id, pr.product_type, b.name AS beyblade_name, pc.variant_code,
+       EXISTS(SELECT 1 FROM wishlist w WHERE w.product_id = pr.id) AS wished
      FROM catalog_beyblade_parts bp
      JOIN catalog_beyblades b ON b.id = bp.beyblade_id
      JOIN product_components pc ON pc.beyblade_id = b.id
      JOIN catalog_products pr ON pr.id = pc.product_id
      WHERE bp.part_id = ?
      UNION
-     SELECT DISTINCT pr.id, pr.name, pr.product_code, pr.brand_id, pr.product_type, NULL, pc.variant_code
+     SELECT DISTINCT pr.id, pr.name, pr.product_code, pr.brand_id, pr.product_type, NULL, pc.variant_code,
+       EXISTS(SELECT 1 FROM wishlist w WHERE w.product_id = pr.id)
      FROM product_components pc JOIN catalog_products pr ON pr.id = pc.product_id WHERE pc.part_id = ?
      ORDER BY 3`,
     id,
@@ -510,7 +512,8 @@ export function getProduct(db: Db, id: number) {
   const r = db.get<any>(
     `SELECT pr.*, s.name source_name,
        (SELECT COUNT(*) FROM product_components pc WHERE pc.product_id = pr.id) component_count,
-       (SELECT COUNT(*) FROM collection_packs cp WHERE cp.catalog_product_id = pr.id) owned_count
+       (SELECT COUNT(*) FROM collection_packs cp WHERE cp.catalog_product_id = pr.id) owned_count,
+       EXISTS(SELECT 1 FROM wishlist w WHERE w.product_id = pr.id) wished
      FROM catalog_products pr LEFT JOIN catalog_sources s ON s.id = pr.source_id WHERE pr.id = ?`,
     id,
   );
@@ -524,7 +527,7 @@ export function getProduct(db: Db, id: number) {
     beyblade: c.beyblade_id ? mapCatalogBey(db, db.get<any>('SELECT * FROM catalog_beyblades WHERE id = ?', c.beyblade_id)) : null,
     part: c.part_id ? mapPart(db.get<any>(`SELECT * FROM (${PART_SELECT}) p WHERE p.id = ?`, c.part_id)) : null,
   }));
-  return { product: mapProduct(r), contents };
+  return { product: mapProduct(r), contents, wished: !!r.wished };
 }
 
 export interface ProductInput {

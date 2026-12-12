@@ -2649,3 +2649,7 @@ table.table {
 .share-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px; font-weight: 900; font-style: italic; letter-spacing: 0.06em; }
 .share-foot b { color: #ff2d55; }
 .share-foot-note { font-weight: 500; font-style: normal; letter-spacing: 0; color: var(--text-3); font-size: 11px; }
+
+.btn.wish-on { color: #ff4d8d; border-color: rgba(255, 77, 141, 0.6); background: rgba(255, 77, 141, 0.12); }
+.wish-fill { fill: currentColor; }
+.list-item .wish-btn { width: 26px; height: 26px; flex: 0 0 26px; }
