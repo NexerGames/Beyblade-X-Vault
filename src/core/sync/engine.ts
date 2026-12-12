@@ -131,6 +131,41 @@ export function stageResult(db: Db, syncId: number, sourceKey: string, res: Sour
   return out;
 }
 
+const jpKey = (s: string | null | undefined) => (s ?? '').normalize('NFKC').replace(/[\s・･]/g, '').toLowerCase();
+
+/**
+ * Productos del listado oficial sin contenido conocido (p. ej. "BX-05 ウィザードアロー4-80B", un Booster
+ * que el wiki no registra como producto propio): si su nombre japonés oficial coincide EXACTAMENTE con el
+ * de un único Beyblade del catálogo, ese Beyblade es su contenido. Si no hay coincidencia exacta y única,
+ * el producto se deja como está (pendiente de verificar): nunca se adivina.
+ */
+export function fillContentsByJpName(db: Db, res: SourceResult, earlier: SourceResult[]) {
+  const index = new Map<string, Set<string>>();
+  const add = (jp: string | null | undefined, uid: string) => {
+    const k = jpKey(jp);
+    if (!k) return;
+    if (!index.has(k)) index.set(k, new Set());
+    index.get(k)!.add(uid);
+  };
+  for (const r of db.all<any>('SELECT uid, jp_name FROM catalog_beyblades')) add(r.jp_name, r.uid);
+  for (const e of earlier) for (const b of e.beyblades) add(b.jpName, b.uid);
+  // Si otra fuente (el wiki) ya describe ese producto con contenido, manda esa fuente.
+  const described = new Set<string>();
+  for (const e of earlier) for (const p of e.products) if (p.contents?.length) described.add(p.uid);
+  for (const r of db.all<any>('SELECT p.uid FROM catalog_products p WHERE EXISTS (SELECT 1 FROM product_components c WHERE c.product_id = p.id)')) described.add(r.uid);
+  let filled = 0;
+  for (const p of res.products) {
+    if (p.brand !== 'takara_tomy' || p.contents?.length || !p.jpName || described.has(p.uid)) continue;
+    const hits = index.get(jpKey(p.jpName));
+    if (!hits || hits.size !== 1) continue;
+    p.contents = [{ beyblade: [...hits][0], quantity: 1, variant: null, random: false }];
+    p.incomplete = false;
+    filled++;
+  }
+  if (filled) (res.notes ??= []).push(`${filled} producto(s) oficiales enlazados con su Beyblade por nombre japonés exacto`);
+  return filled;
+}
+
 let running = false;
 export const isSyncRunning = () => running;
 
@@ -153,11 +188,14 @@ export async function runSync(
       status = 'offline';
       return { syncId, status, online, sources, staged };
     }
+    const earlier: SourceResult[] = [];
     for (const def of defs) {
       const t0 = Date.now();
       try {
         const res = await def.fetch({ fetch: opts.fetch, delayMs: opts.delayMs ?? 250, progress: opts.progress, signal: opts.signal });
         opts.progress?.(`${def.name}: comparando con el catálogo local…`);
+        fillContentsByJpName(db, res, earlier);
+        earlier.push(res);
         const s = stageResult(db, syncId, def.key, res);
         for (const k of Object.keys(staged) as (keyof typeof staged)[]) staged[k] += s[k];
         sources.push({

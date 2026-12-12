@@ -32,6 +32,11 @@ export const WIKI_SOURCE = {
 const CATEGORY_RE =
   /^Beyblade X(?: \(Season \d+\))? (Beyblades|Parts|Random Boosters|Boosters|3-Packs|Dual Packs|Battle Sets|Packs|Collab Multipacks|Deck Cases|Launcher Sets|Starter Packs|Booster Packs|Multipacks|Sets|Deck Sets)$/;
 
+/** Categorías generales donde también hay productos de Beyblade X (p. ej. sets recién creados sin categoría específica). */
+const TOOL_TITLE_RE = /(launcher|stadium|grip|gear case|battle pass|deck case|container|storage box|commemorative box|x-treme box)\b/i;
+const ROOT_CATEGORY_RE = /^Beyblade X(?: \(Season \d+\))?$/;
+const EXTRA_CATEGORIES = ['Basic Line', 'Unique Line', 'Custom Line'];
+
 export const pageUrl = (title: string) => `${WIKI_BASE}/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
 
 const FIELD_SLOTS: [string, Slot][] = [
@@ -316,26 +321,31 @@ interface ProductParse {
   type: ProductType;
   imageFile: string | null;
   /** Enlaces del contenido (con variante si la hay). */
-  entries: { target: string; variant: string | null }[];
+  entries: { target: string; variant: string | null; only: string | null }[];
   westernName: string | null;
   isRandom: boolean;
 }
 
 export function parseProductPage(title: string, text: string): ProductParse | null {
-  const ib = infobox(text, 'Product Infobox');
+  // Los sets (Start Dash Set, Battle Entry Set, All In One Set…) usan "Beyblade Set Infobox".
+  const ib = infobox(text, 'Product Infobox') ?? infobox(text, 'Beyblade Set Infobox');
   if (!ib) return null;
+  // Lanzadores, estadios, grips, estuches…: no traen piezas de Beyblade (salvo los "Set"/"Pack", que se leen).
+  if (TOOL_TITLE_RE.test(title) && !/\b(set|pack|multipack|2-pack)\b/i.test(title)) return null;
   const series = plain(ib.Series);
   if (series && !/beyblade x/i.test(series)) return null;
   const typeTxt = plain(ib.ProductType) + ' ' + title;
   const type = typeFromText(typeTxt) ?? 'other';
-  const body = text.replace(/\{\{Product Infobox[\s\S]*?\n\}\}/, '');
+  const body = text.replace(/\{\{(?:Product|Beyblade Set) Infobox[\s\S]*?\n\}\}/, '');
   const cut = body.search(/\n==\s*(Gallery|Videos|Trivia|References|Breakdown)/i);
   const contentText = cut >= 0 ? body.slice(0, cut) : body;
-  const entries: { target: string; variant: string | null }[] = [];
+  const entries: { target: string; variant: string | null; only: string | null }[] = [];
   for (const line of contentText.split('\n')) {
     if (!/^\s*[*#:]/.test(line) && !/^\s*\|/.test(line)) continue;
     const vm = /(?:BX|UX|CX)-\d+\s+(\d{1,2})\b/.exec(line) ?? /^\s*\*+\s*(\d{1,2})\s*[:.)]/.exec(line);
-    for (const l of links(line)) entries.push({ target: l, variant: vm ? vm[1].padStart(2, '0') : null });
+    // "Sword Dran 3-60F Starter Pack (D4730 Only)": sólo va en el producto con ese código.
+    const only = /\(\s*([A-Z]{1,3}-?\d{2,5})\s+only\s*\)/i.exec(line)?.[1] ?? null;
+    for (const l of links(line)) entries.push({ target: l, variant: vm ? vm[1].padStart(2, '0') : null, only });
   }
   const imageFile = [ib.Image, ib.Image1].map((x) => (x ?? '').trim()).find(isImageName) ?? null;
   return { title, ib, codes: parseCodes(ib.ProductCode), type, imageFile, entries, westernName: westernNameFromAka(ib.AKA), isRandom: type === 'random_booster' };
@@ -366,7 +376,8 @@ export async function fetchWiki(ctx: SourceContext): Promise<SourceResult> {
   const result = emptyResult();
   ctx.progress?.('Beyblade Wiki: buscando categorías de Beyblade X…');
   const cats = await api(ctx, { action: 'query', list: 'allcategories', acprefix: 'Beyblade X', aclimit: '500' });
-  const catNames: string[] = (cats.query?.allcategories ?? []).map((c: any) => c.category ?? c['*']).filter((c: string) => CATEGORY_RE.test(c));
+  const catNames: string[] = (cats.query?.allcategories ?? []).map((c: any) => c.category ?? c['*']).filter((c: string) => CATEGORY_RE.test(c) || ROOT_CATEGORY_RE.test(c));
+  for (const c of EXTRA_CATEGORIES) if (!catNames.includes(c)) catNames.push(c);
   if (!catNames.length) throw new Error('No se encontraron categorías de Beyblade X (¿ha cambiado la estructura del wiki?)');
 
   const titles = new Set<string>();
@@ -477,11 +488,17 @@ export async function fetchWiki(ctx: SourceContext): Promise<SourceResult> {
   const titleToUid = new Map<string, string[]>();
   const partByTitle = new Map([...parts.values()].map((p) => [p.rec.sourceRef!, p.rec.uid]));
 
+  // El wiki enlaza a veces los Beyblades por su nombre de Hasbro ("Sword Dran 3-60F" = DranSword 3-60F).
+  const beyByWest = new Map<string, BeyParse>();
+  for (const b of beys) if (b.rec.westernName) beyByWest.set(slugify(b.rec.westernName), b);
+  const findBey = (t: string) => beyByTitle.get(t) ?? beyByWest.get(slugify(t));
   for (const pp of productPages) {
+    const contentsFor = (code: string | null) => {
     const contents: ProductContentRecord[] = [];
     const seen = new Set<string>();
     for (const e of pp.entries) {
-      const bey = beyByTitle.get(e.target);
+      if (e.only && code && e.only.replace('-', '') !== code.replace('-', '')) continue;
+      const bey = findBey(e.target);
       const key = bey ? `b:${bey.rec.uid}:${e.variant ?? ''}` : `p:${partByTitle.get(e.target) ?? ''}`;
       if (seen.has(key)) continue;
       if (bey) {
@@ -492,10 +509,13 @@ export async function fetchWiki(ctx: SourceContext): Promise<SourceResult> {
         contents.push({ part: partByTitle.get(e.target)! });
       }
     }
+    return contents;
+    };
     const codeEntries = pp.codes.length ? pp.codes : [{ code: null as any, variant: null, brand: (/hasbro/i.test(pp.title) ? 'hasbro' : 'takara_tomy') as CodeEntry['brand'] }];
     const uids: string[] = [];
     for (const ce of codeEntries) {
       const uid = productUid(ce.brand, ce.code ?? null, pp.title);
+      const contents = contentsFor(ce.code ?? null);
       const isWest = ce.brand === 'hasbro';
       const price = normalizePrice(pp.ib.Price) ?? '';
       products.set(uid, {

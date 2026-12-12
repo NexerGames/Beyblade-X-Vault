@@ -3,7 +3,7 @@ import { memDb, partId, registerWizard } from './helpers';
 import { parseBeybladePage, parseCodes, parsePartPage, parseProductPage, productUid, typeFromText } from '../src/core/sync/fandom';
 import { parseLineup } from '../src/core/sync/takaratomy';
 import { normalizePrice, parseWikiDate, plain } from '../src/core/sync/wikitext';
-import { runSync, acceptStaged, listStaging, rejectStaged, stagingCounts, BUILTIN_SOURCES, importCatalog } from '../src/core/sync/engine';
+import { runSync, acceptStaged, listStaging, rejectStaged, stagingCounts, BUILTIN_SOURCES, importCatalog, fillContentsByJpName } from '../src/core/sync/engine';
 import { registerPack, getBeyblade } from '../src/core/services/collection';
 import { listProducts, getProduct, updatePart } from '../src/core/services/catalog';
 import { csvToCatalog, validateCatalogFile, exportCatalog } from '../src/core/catalog/catalogFile';
@@ -118,8 +118,8 @@ describe('Analizador de fichas del wiki', () => {
     const rb = parseProductPage('Random Booster Vol. 1 (Beyblade X)', RB_PAGE)!;
     expect(rb.type).toBe('random_booster');
     expect(rb.entries.slice(0, 2)).toEqual([
-      { target: 'SharkEdge 3-60LF', variant: '01' },
-      { target: 'WizardArrow 4-60N', variant: '02' },
+      { target: 'SharkEdge 3-60LF', variant: '01', only: null },
+      { target: 'WizardArrow 4-60N', variant: '02', only: null },
     ]);
   });
 
@@ -351,5 +351,86 @@ describe('Importación manual del catálogo', () => {
     expect(v.file).not.toBeNull();
     const r = importCatalog(db2, v.file!, 'export.json', 'review');
     expect(r.staged.new).toBe(0);
+  });
+});
+
+describe('Productos pendientes de verificar', () => {
+  // Formato real de la página "Start Dash Set" del Beyblade Wiki (ficha "Beyblade Set Infobox").
+  const SET_PAGE = `{{Beyblade Set Infobox
+|Image=Start Dash Set Box.jpeg
+|JPName=スタートダッシュセット
+|ProductCode=BX-07
+|Price=5720円
+|System=Basic Line
+|Series=Beyblade X
+|ReleaseJP=July 15th, 2023
+}}The '''Start Dash Set''' is a Set released as part of the ''[[Beyblade X]]'' series.
+
+==Contents==
+* [[DranSword 3-60F]] (Special Ver.)
+* [[Xtreme Stadium]] (Clear Ver.)
+* [[String Launcher (Beyblade X)|String Launcher]] (Blue Ver.)
+
+==Gallery==
+<gallery>
+Start Dash Set Contents.jpeg|Contents
+</gallery>`;
+
+  it('lee los sets con ficha "Beyblade Set Infobox" y su contenido', () => {
+    const p = parseProductPage('Start Dash Set', SET_PAGE)!;
+    expect(p).not.toBeNull();
+    expect(p.codes.map((c) => c.code)).toEqual(['BX-07']);
+    expect(p.entries.map((e) => e.target)).toEqual(['DranSword 3-60F', 'Xtreme Stadium', 'String Launcher (Beyblade X)']);
+  });
+
+  const ttProduct = (code: string, jpName: string, contents: any[] = []) =>
+    ({ uid: `takara_tomy:${code}`, brand: 'takara_tomy', code, name: `${code} ${jpName}`, jpName, contents, incomplete: true }) as any;
+  const wiki = (beyblades: any[], products: any[] = []) => ({ parts: [], beyblades, products, failures: [] }) as any;
+
+  it('enlaza un producto oficial con su Beyblade sólo si el nombre japonés coincide exactamente y es único', () => {
+    const db = memDb();
+    const tt = { parts: [], beyblades: [], failures: [], products: [ttProduct('BX-05', 'ウィザードアロー4-80B'), ttProduct('BX-22', 'ドランソード3-60F エントリーパッケージ'), ttProduct('BX-99', 'ダブル')] } as any;
+    const earlier = [
+      wiki([
+        { uid: 'bey:wizardarrow-4-80b', name: 'WizardArrow 4-80B', jpName: 'ウィザードアロー4-80B', parts: {} },
+        { uid: 'bey:a', name: 'A', jpName: 'ダブル', parts: {} },
+        { uid: 'bey:b', name: 'B', jpName: 'ダブル', parts: {} },
+      ]),
+    ];
+    expect(fillContentsByJpName(db, tt, earlier)).toBe(1);
+    expect(tt.products[0].contents).toEqual([{ beyblade: 'bey:wizardarrow-4-80b', quantity: 1, variant: null, random: false }]);
+    expect(tt.products[0].incomplete).toBe(false);
+    // Nombre distinto (paquete con lanzador) o ambiguo (dos Beyblades): no se adivina.
+    expect(tt.products[1].contents).toEqual([]);
+    expect(tt.products[2].contents).toEqual([]);
+  });
+
+  it('si el wiki ya describe el producto, manda el wiki', () => {
+    const db = memDb();
+    const tt = { parts: [], beyblades: [], failures: [], products: [ttProduct('BX-03', 'ウィザードアロー4-80B')] } as any;
+    const earlier = [wiki([{ uid: 'bey:wizardarrow-4-80b', name: 'WizardArrow 4-80B', jpName: 'ウィザードアロー4-80B', parts: {} }], [ttProduct('BX-03', 'x', [{ beyblade: 'bey:wizardarrow-4-80b' }])])];
+    expect(fillContentsByJpName(db, tt, earlier)).toBe(0);
+  });
+});
+
+describe('Lanzadores, estadios y packs con contenido por código', () => {
+  it('ignora páginas de lanzadores y estadios, pero no los "Set" o "Pack" que los incluyen', () => {
+    const ib = (code: string) => `{{Product Infobox\n|ProductCode=${code}\n|Series=Beyblade X\n}}\n==Contents==\n* [[DranSword 3-60F]]\n`;
+    expect(parseProductPage('Entry Launcher (Beyblade X)', ib('BX-22'))).toBeNull();
+    expect(parseProductPage('Xtreme Stadium', ib('BX-10'))).toBeNull();
+    expect(parseProductPage('Clip & Rip Launcher Set', ib('G2350'))).not.toBeNull();
+    expect(parseProductPage('Deluxe String Launcher 2-Pack', ib('G2951'))).not.toBeNull();
+  });
+
+  it('respeta las líneas "(código Only)" de las páginas con varios productos', () => {
+    const p = parseProductPage(
+      'Beyblade X Bundle Pack',
+      `{{Product Infobox\n|ProductCode=D4730<br>D4744\n|Series=Beyblade X\n}}\n==Contents==\n*[[Beystadium (2024)]]\n*[[Sword Dran 3-60F]] Starter Pack (D4730 Only)\n*[[Arrow Wizard 4-80B]] Starter Pack (D4744 Only)\n`,
+    )!;
+    expect(p.entries.map((e) => [e.target, e.only])).toEqual([
+      ['Beystadium (2024)', null],
+      ['Sword Dran 3-60F', 'D4730'],
+      ['Arrow Wizard 4-80B', 'D4744'],
+    ]);
   });
 });

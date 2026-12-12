@@ -10,13 +10,13 @@
       "counts": {
         "parts": 312,
         "beyblades": 297,
-        "products": 260
+        "products": 265
       },
       "failures": [],
       "notes": [
-        "660 páginas analizadas en 31 categorías"
+        "1093 páginas analizadas en 39 categorías"
       ],
-      "durationMs": 31811
+      "durationMs": 41640
     },
     {
       "key": "takaratomy_official",
@@ -29,16 +29,17 @@
       },
       "failures": [],
       "notes": [
-        "81 productos oficiales leídos"
+        "81 productos oficiales leídos",
+        "2 producto(s) oficiales enlazados con su Beyblade por nombre japonés exacto"
       ],
-      "durationMs": 2264
+      "durationMs": 2832
     }
   ],
   "staged": {
-    "new": 950,
+    "new": 955,
     "modified": 0,
     "conflict": 0,
-    "incomplete": 139,
+    "incomplete": 121,
     "unchanged": 0,
     "previouslyRejected": 0
   }
