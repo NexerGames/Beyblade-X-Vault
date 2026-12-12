@@ -30,7 +30,7 @@ const collect = async (label) => {
     if (isKey || (spanish.test(t) && !/[ぁ-んァ-ン一-龥]/.test(t))) found.set(t, label);
   }
 };
-const routes = ['#/', '#/coleccion', '#/coleccion?tab=packs', '#/coleccion/beyblade/1', '#/coleccion/pack/1', '#/inventario', '#/inventario/pieza/1', '#/mis-builds', '#/builds', '#/builds/1', '#/catalogo', '#/catalogo?tab=beyblades', '#/catalogo?tab=parts', '#/catalogo/producto/1', '#/catalogo/pieza/1', '#/catalogo/beyblade/1', '#/identificar', '#/competitivo', '#/actualizaciones', '#/historial', '#/estadisticas', '#/ajustes', '#/buscar?q=Hexa', '#/anadir', '#/anadir?tipo=single'];
+const routes = ['#/', '#/coleccion', '#/coleccion?tab=packs', '#/coleccion/beyblade/1', '#/coleccion/pack/1', '#/inventario', '#/inventario/pieza/1', '#/mis-builds', '#/builds', '#/builds/1', '#/catalogo', '#/catalogo?tab=beyblades', '#/catalogo?tab=parts', '#/catalogo/producto/1', '#/catalogo/pieza/1', '#/catalogo/beyblade/1', '#/identificar', '#/competitivo', '#/mejores-compras', '#/actualizaciones', '#/historial', '#/estadisticas', '#/ajustes', '#/buscar?q=Hexa', '#/anadir', '#/anadir?tipo=single'];
 for (const r of routes) { await go(r); await collect(r); }
 for (const tab of [1, 2, 3]) { await go('#/competitivo'); await win.locator('.tab').nth(tab).click(); await win.waitForTimeout(1200); await collect('#/competitivo tab ' + tab); }
 await go('#/builds?nueva=1'); await collect('editor build'); await win.keyboard.press('Escape');

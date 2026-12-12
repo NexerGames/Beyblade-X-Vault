@@ -2585,3 +2585,36 @@ table.table {
 .type-pill { white-space: nowrap; }
 
 .soon-tag { font-size: 9.5px; font-style: normal; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; background: rgba(255, 46, 99, 0.2); color: #ff9db1; }
+
+
+/* ============================================================
+   Mejores compras
+   ============================================================ */
+.buy-group { margin-bottom: 18px; }
+.buy-group-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 6px 4px; }
+.buy-card {
+  display: grid; grid-template-columns: 72px 1fr auto; gap: 14px; align-items: center;
+  padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.025), transparent), var(--surface);
+  cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.buy-card:hover { border-color: rgba(0, 212, 255, 0.5); box-shadow: 0 0 20px rgba(0, 212, 255, 0.1); }
+.buy-thumb { width: 72px; height: 72px; border-radius: 12px; }
+.buy-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.buy-name { font-weight: 900; font-style: italic; font-size: 15px; }
+.buy-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 130px; }
+.buy-score { font-size: 24px; font-weight: 900; font-style: italic; text-shadow: 0 0 16px rgba(0, 212, 255, 0.45); }
+.buy-part {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border-radius: 9px;
+  border: 1px solid rgba(0, 212, 255, 0.35); background: var(--grad-soft); color: var(--text); font-size: 12.5px; cursor: pointer;
+}
+.buy-part:hover { border-color: var(--accent); box-shadow: 0 0 10px rgba(0, 212, 255, 0.3); }
+.buy-part.owned { border-color: rgba(43, 255, 164, 0.35); background: rgba(43, 255, 164, 0.08); }
+.buy-part-name { font-weight: 700; }
+.buy-part-share { font-weight: 800; color: var(--accent-text); font-size: 11.5px; }
+.buy-owned-icon { color: var(--ok); }
+.buy-variants { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding: 8px; border-radius: 10px; background: var(--surface-2); }
+.link-btn { border: none; background: none; color: var(--accent-text); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 0; font: inherit; }
+.buy-part .chip-img { width: 26px; height: 26px; flex: 0 0 26px; border-radius: 7px; overflow: hidden; background: rgba(255, 255, 255, 0.04); }
+.buy-part .chip-img > .ph svg { width: 14px; height: 14px; }
+.buy-thumb { flex: 0 0 72px; }

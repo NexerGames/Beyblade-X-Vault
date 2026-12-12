@@ -163,7 +163,7 @@ export function resolveParts(index: PartIndex, parts: MetaPart[]): { parts: Reso
 
 // ------------------------------------------------------------------ Consultas
 
-function snapshotId(db: Db, period: MetaPeriod): number | null {
+export function snapshotId(db: Db, period: MetaPeriod): number | null {
   return db.get<any>('SELECT id FROM meta_snapshots WHERE period = ? AND source = ?', period, SOURCE)?.id ?? null;
 }
 

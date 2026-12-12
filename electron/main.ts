@@ -225,6 +225,12 @@ function createWindow(theme: string) {
   if (isDev) win.webContents.on('before-input-event', (_e, input) => input.key === 'F12' && win?.webContents.toggleDevTools());
 }
 
+// Las rutas se resuelven antes del bloqueo de instancia única (el bloqueo depende de userData):
+// así el modo portable y el de desarrollo usan su propio perfil y su propio bloqueo,
+// sin chocar con otra copia de la app que use otros datos.
+const PATHS = resolvePaths();
+if (PATHS.portable || isDev) app.setPath('userData', path.join(PATHS.dataDir, 'electron'));
+
 if (!app.requestSingleInstanceLock()) {
   // Una sola instancia: evita dos procesos escribiendo en la misma base de datos.
   app.quit();
@@ -238,9 +244,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
-    const paths = resolvePaths();
-    // Portable y desarrollo: las preferencias de Chromium van junto a los datos (nunca se mezclan con la instalación real).
-    if (paths.portable || isDev) app.setPath('userData', path.join(paths.dataDir, 'electron'));
+    const paths = PATHS;
     try {
       vault = new VaultApp(paths, { fetch: fetchImpl, fetchBytes, progress: (m) => send('vault:progress', m), appVersion: app.getVersion() });
       api = createApi(vault);

@@ -16,6 +16,7 @@ import {
   Trophy,
   Download,
   Layers3,
+  ShoppingCart,
 } from 'lucide-react';
 import { call } from './lib/api';
 import { useData } from './lib/hooks';
@@ -40,6 +41,7 @@ import { StatsPage } from './pages/Stats';
 import { SettingsPage } from './pages/Settings';
 import { CompetitivePage } from './pages/Competitive';
 import { MyBuildsPage } from './pages/MyBuilds';
+import { BestBuysPage } from './pages/BestBuys';
 
 import { t as tr } from './i18n';
 
@@ -50,6 +52,7 @@ const NAV = [
   { to: '/mis-builds', label: tr("Mis builds"), icon: Layers3, key: '4' },
   { to: '/builds', label: tr("Build Lab"), icon: FlaskConical, key: 'l' },
   { to: '/competitivo', label: tr("Competitivo"), icon: Trophy, key: '0' },
+  { to: '/mejores-compras', label: tr("Mejores compras"), icon: ShoppingCart, key: 'm' },
   { section: tr("Catálogo") },
   { to: '/catalogo', label: tr("Catálogo global"), icon: Library, key: '5' },
   { to: '/identificar', label: tr("Identificar piezas"), icon: ScanSearch, key: '6' },
@@ -233,6 +236,7 @@ function Shell() {
           <Route path="/ajustes" element={<SettingsPage />} />
           <Route path="/competitivo" element={<CompetitivePage />} />
           <Route path="/mis-builds" element={<MyBuildsPage />} />
+          <Route path="/mejores-compras" element={<BestBuysPage />} />
           <Route path="*" element={<Dashboard />} />
         </Routes>
       </main>
