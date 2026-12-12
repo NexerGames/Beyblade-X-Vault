@@ -15,7 +15,7 @@ import type { BeybladeRecord, PartRecord, ProductContentRecord, ProductRecord, S
 import { emptyResult } from '../catalog/records';
 import type { PartKind, ProductType, Slot } from '../../shared/constants';
 import { slugify } from '../util';
-import { firstLine, infobox, links, normalizePrice, parseWikiDate, plain } from './wikitext';
+import { firstLine, imageFileName, imageTabs, infobox, links, normalizePrice, parseWikiDate, plain } from './wikitext';
 import { getJson, type SourceContext } from './http';
 
 export const WIKI_BASE = 'https://beyblade.fandom.com';
@@ -52,6 +52,33 @@ const FIELD_SLOTS: [string, Slot][] = [
   ['RatchetBit', 'ratchet_bit'],
   ['Bit', 'bit'],
 ];
+
+const words = (s: string) =>
+  s
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .map((w) => w.replace(/s$/, ''))
+    .filter((w) => w.length >= 3);
+/** ¿Comparten alguna palabra dos nombres de pieza? ("CrocoCrunch" y "Bite Croc" comparten "croc"). */
+export function sharesWord(a: string, b: string) {
+  const wb = words(b);
+  return words(a).some((x) => wb.some((y) => x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x)))));
+}
+
+/** Prefijo del título de las páginas de pieza del wiki según el hueco ("Blade - Savage Bear"). */
+const PART_TITLE_PREFIX: Partial<Record<Slot, string[]>> = {
+  blade: ['Blade'],
+  ratchet_blade: ['Blade', 'Ratchet-Integrated Blade'],
+  lock_chip: ['Lock Chip'],
+  main_blade: ['Main Blade'],
+  assist_blade: ['Assist Blade'],
+  over_blade: ['Over Blade'],
+  metal_blade: ['Metal Blade'],
+  ratchet: ['Ratchet'],
+  ratchet_bit: ['Ratchet Bit', 'Ratchet'],
+  bit: ['Bit'],
+};
 
 const CLASSIFICATION: Record<string, PartKind> = {
   blade: 'blade',
@@ -201,7 +228,7 @@ export function parseBeybladePage(title: string, text: string): BeyParse | null 
   }
   const hasTop = !!(parts.blade || parts.ratchet_blade || parts.lock_chip || parts.main_blade);
   const hasBottom = !!(parts.bit || parts.ratchet_bit);
-  const imageFile = [ib.Image, ib.Image1].map((x) => (x ?? '').trim()).find(isImageName) ?? null;
+  const imageFile = [ib.Image, ib.Image1].map(imageFileName).find(Boolean) ?? null;
 
   // Sólo el primer párrafo y, por marca, la primera frase que describe el lanzamiento:
   // las frases posteriores suelen hablar de reediciones (p. ej. "Version 2.0 ... Customize Set C").
@@ -286,7 +313,7 @@ export function parsePartPage(title: string, text: string): PartParse | null {
   const descMatch = /<onlyinclude>([\s\S]*?)<\/onlyinclude>/i.exec(text);
   const weight = /([\d.]+)\s*g/.exec(firstLine(ib.Weight));
   const codes = parseCodes(ib.ProductCode);
-  const imageFile = [ib.Image, ib.Image1].map((x) => (x ?? '').trim()).find(isImageName) ?? null;
+  const imageFile = [ib.Image, ib.Image1].map(imageFileName).find(Boolean) ?? null;
   return {
     rec: {
       uid: partUid(kind, name),
@@ -320,6 +347,8 @@ interface ProductParse {
   codes: CodeEntry[];
   type: ProductType;
   imageFile: string | null;
+  /** Pestañas de imagen (<tabber>): una foto por código o por marca. */
+  tabs: { label: string; file: string }[];
   /** Enlaces del contenido (con variante si la hay). */
   entries: { target: string; variant: string | null; only: string | null }[];
   westernName: string | null;
@@ -347,8 +376,8 @@ export function parseProductPage(title: string, text: string): ProductParse | nu
     const only = /\(\s*([A-Z]{1,3}-?\d{2,5})\s+only\s*\)/i.exec(line)?.[1] ?? null;
     for (const l of links(line)) entries.push({ target: l, variant: vm ? vm[1].padStart(2, '0') : null, only });
   }
-  const imageFile = [ib.Image, ib.Image1].map((x) => (x ?? '').trim()).find(isImageName) ?? null;
-  return { title, ib, codes: parseCodes(ib.ProductCode), type, imageFile, entries, westernName: westernNameFromAka(ib.AKA), isRandom: type === 'random_booster' };
+  const imageFile = [ib.Image, ib.Image1].map(imageFileName).find(Boolean) ?? null;
+  return { title, ib, codes: parseCodes(ib.ProductCode), type, imageFile, tabs: imageTabs(text), entries, westernName: westernNameFromAka(ib.AKA), isRandom: type === 'random_booster' };
 }
 
 // ------------------------------------------------------------------------------------------
@@ -433,7 +462,10 @@ export async function fetchWiki(ctx: SourceContext): Promise<SourceResult> {
   const files = new Set<string>();
   for (const b of beys) if (b.imageFile) files.add(b.imageFile);
   for (const p of parts.values()) if (p.imageFile) files.add(p.imageFile);
-  for (const p of productPages) if (p.imageFile) files.add(p.imageFile);
+  for (const p of productPages) {
+    if (p.imageFile) files.add(p.imageFile);
+    for (const t of p.tabs) files.add(t.file);
+  }
   const fileUrl = new Map<string, string>();
   const fl = [...files];
   for (let i = 0; i < fl.length; i += 50) {
@@ -470,6 +502,64 @@ export async function fetchWiki(ctx: SourceContext): Promise<SourceResult> {
       if (alt) b.rec.parts[slot] = alt;
     }
   }
+  // Piezas citadas con un nombre cuya página del wiki se renombró ("Blade - BearScratch" → "Blade - Savage Bear")
+  // o que no está en las categorías: se sigue la redirección del propio wiki para no duplicar la pieza.
+  const unresolved = new Map<string, { slot: Slot; name: string }>();
+  for (const b of beys)
+    for (const [slot, uid] of Object.entries(b.rec.parts) as [Slot, string][]) if (!parts.has(uid)) unresolved.set(uid, { slot, name: b.slotNames[slot]! });
+  if (unresolved.size) {
+    const byTitle = new Map([...parts.values()].map((p) => [p.rec.sourceRef!, p.rec.uid]));
+    const candidates = new Map<string, string>(); // título candidato → uid sin resolver
+    for (const [uid, u] of unresolved) for (const pre of PART_TITLE_PREFIX[u.slot] ?? []) candidates.set(`${pre} - ${u.name}`, uid);
+    const resolved = new Map<string, string>();
+    const list = [...candidates.keys()];
+    for (let i = 0; i < list.length; i += 50) {
+      ctx.progress?.(`Beyblade Wiki: siguiendo páginas renombradas ${Math.min(i + 50, list.length)}/${list.length}…`);
+      try {
+        const j = await api(ctx, { action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', redirects: '1', titles: list.slice(i, i + 50).join('|') });
+        const norm = new Map<string, string>((j.query?.normalized ?? []).map((n: any) => [n.to, n.from]));
+        const redir = new Map<string, string>();
+        for (const r of j.query?.redirects ?? []) redir.set(r.to, norm.get(r.from) ?? r.from);
+        for (const p of j.query?.pages ?? []) {
+          const content = p.revisions?.[0]?.slots?.main?.content;
+          if (typeof content !== 'string') continue;
+          const asked = redir.get(p.title) ?? norm.get(p.title) ?? p.title;
+          const fromUid = candidates.get(asked);
+          if (!fromUid || resolved.has(fromUid)) continue;
+          let target = byTitle.get(p.title);
+          if (!target) {
+            const parsed = parsePartPage(p.title, content);
+            if (parsed && parsed.rec.kind === unresolved.get(fromUid)!.slot) {
+              if (!parts.has(parsed.rec.uid)) {
+                parts.set(parsed.rec.uid, parsed);
+                if (parsed.imageFile) {
+                  const jj = await api(ctx, { action: 'query', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '400', titles: `File:${parsed.imageFile}` });
+                  const info = jj.query?.pages?.[0]?.imageinfo?.[0];
+                  if (info) fileUrl.set(parsed.imageFile, info.thumburl ?? info.url);
+                }
+                result.parts.push({ ...parsed.rec, imageUrl: img(parsed.imageFile) });
+              }
+              target = parsed.rec.uid;
+            }
+          }
+          // Sólo si es la misma pieza con otro nombre (mismas palabras: "MammothTusk" = "Tusk Mammoth",
+          // "BearScratch" = "Savage Bear"). Las piezas de colaboraciones que el wiki redirige al molde base
+          // ("Mosasaurus" → "TriceraSpiky") son piezas distintas y no se fusionan.
+          if (target && sharesWord(unresolved.get(fromUid)!.name, parts.get(target)?.rec.name ?? '')) resolved.set(fromUid, target);
+        }
+      } catch (e) {
+        result.failures.push({ ref: 'Páginas renombradas', error: (e as Error).message });
+      }
+    }
+    for (const b of beys)
+      for (const [slot, uid] of Object.entries(b.rec.parts) as [Slot, string][]) {
+        const to = resolved.get(uid);
+        if (to) b.rec.parts[slot] = to;
+      }
+    result.merges = [...resolved].map(([from, to]) => ({ from, to }));
+    if (resolved.size) result.notes!.push(`${resolved.size} pieza(s) resueltas siguiendo páginas renombradas del wiki`);
+  }
+
   // Piezas citadas en montajes oficiales que no tienen página propia: se registran como pendientes.
   for (const b of beys) {
     for (const [slot, uid] of Object.entries(b.rec.parts) as [Slot, string][]) {
@@ -532,7 +622,13 @@ export async function fetchWiki(ctx: SourceContext): Promise<SourceResult> {
           ? parseWikiDate(pp.ib.ReleaseUS) ?? parseWikiDate(pp.ib.ReleaseEU) ?? parseWikiDate(pp.ib.ReleaseCA)
           : parseWikiDate(pp.ib.ReleaseJP),
         priceText: price.split(' / ').find((p) => (isWest ? !p.startsWith('¥') : p.startsWith('¥'))) ?? null,
-        imageUrl: img(pp.imageFile),
+        // Con pestañas de imagen, la del código ("D4730") o la de la marca ("Hasbro") de este producto.
+        imageUrl:
+          img(
+            pp.tabs.find((t) => ce.code && t.label.replace(/[\s-]/g, '').toLowerCase() === ce.code.replace(/[\s-]/g, '').toLowerCase())?.file ??
+              pp.tabs.find((t) => t.label.toLowerCase().replace(/\s/g, '') === (ce.brand === 'hasbro' ? 'hasbro' : 'takaratomy'))?.file ??
+              pp.imageFile,
+          ) ?? img(pp.imageFile),
         contents,
         sourceRef: pp.title,
         sourceUrl: pageUrl(pp.title),

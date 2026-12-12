@@ -4,13 +4,17 @@
  * - Abre la base de datos (VaultApp) y publica su API por IPC (un único canal con lista blanca).
  * - Sirve las imágenes guardadas en SQLite mediante el protocolo vault-img://
  */
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, protocol, shell } from 'electron';
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, nativeTheme, net, protocol, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { VaultApp, createApi, type VaultApi } from '../src/core/app';
 import { VaultError } from '../src/core/util';
+import { tc } from '../src/core/i18n';
 import { getImage } from '../src/core/services/misc';
 import type { FetchLike } from '../src/core/sync/http';
+import { checkForUpdate } from '../src/core/update';
+import { APP_CONFIG } from '../src/shared/appConfig';
+import { downloadVerified, isAllowedAssetUrl, scheduleSwap } from './updater';
 
 const isDev = !app.isPackaged;
 const PORTABLE_FOLDER = 'BeybladeXVault-Data';
@@ -101,7 +105,27 @@ const PATH_ARGS: Record<string, number> = {
   'data.exportJson': 0, 'data.importJson': 0, 'data.exportCsv': 1,
   'shell.showItem': 0, 'shell.openPath': 0,
 };
+type CaptureRect = { x: number; y: number; width: number; height: number };
+async function captureRect(rect: CaptureRect) {
+  if (!win) throw new VaultError('invalid', 'No hay ventana');
+  const [w, h] = win.getContentSize();
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : NaN);
+  const x = Math.max(0, n(rect?.x));
+  const y = Math.max(0, n(rect?.y));
+  const width = Math.min(w - x, n(rect?.width));
+  const height = Math.min(h - y, n(rect?.height));
+  if (!(width > 10 && height > 10)) throw new VaultError('invalid', tc("Zona de captura no válida"));
+  return win.webContents.capturePage({ x, y, width, height });
+}
+
 let vault: VaultApp | null = null;
+let updateBusy = false;
+let pendingUpdate: { file: string; version: string } | null = null;
+/** Ruta del .exe portable original (electron-builder la publica en esta variable de entorno). */
+const portableExe = () => {
+  const p = process.env.PORTABLE_EXECUTABLE_FILE;
+  return !isDev && p && fs.existsSync(p) && /\.exe$/i.test(p) ? p : null;
+};
 let api: VaultApi | null = null;
 
 const send = (channel: string, payload: unknown) => {
@@ -134,6 +158,56 @@ const nativeMethods: Record<string, (...args: any[]) => any> = {
   'shell.openExternal': (url: string) => {
     if (!/^https:\/\//.test(url)) throw new VaultError('invalid', 'Sólo se pueden abrir enlaces https');
     return shell.openExternal(url);
+  },
+  /** ¿Se puede actualizar sola? Sólo la versión portable .exe (la versión carpeta se actualiza a mano). */
+  'update.canInstall': () => !!portableExe(),
+  /** Descarga y comprueba la última versión. No sustituye nada hasta 'update.restart'. */
+  'update.download': async () => {
+    const exe = portableExe();
+    if (!exe) throw new VaultError('unsupported', tc("Esta versión de la app no puede actualizarse sola: descarga la nueva desde GitHub."));
+    if (updateBusy) throw new VaultError('busy', tc("Ya se está descargando la actualización"));
+    // Se vuelve a consultar GitHub aquí: nunca se descarga una dirección que venga de la interfaz.
+    const info = await checkForUpdate(fetchImpl, APP_CONFIG.githubRepo, app.getVersion());
+    if (!info.newer || !info.exeUrl || !isAllowedAssetUrl(info.exeUrl, APP_CONFIG.githubRepo)) throw new VaultError('no_update', tc("No hay una versión nueva que descargar"));
+    updateBusy = true;
+    try {
+      const dest = path.join(path.dirname(exe), `BeybladeXVault-Portable.v${info.latest}.download`);
+      await downloadVerified((u) => net.fetch(u), info.exeUrl, dest, { size: info.exeSize, digest: info.exeDigest }, (done, total) =>
+        send('vault:event', { type: 'update-progress', done, total }),
+      );
+      pendingUpdate = { file: dest, version: info.latest! };
+      return { version: info.latest, verified: !!info.exeDigest };
+    } finally {
+      updateBusy = false;
+    }
+  },
+  /** Copia de seguridad, cierra la app, sustituye el .exe y la vuelve a abrir. */
+  'update.restart': () => {
+    const exe = portableExe();
+    if (!exe || !pendingUpdate || !fs.existsSync(pendingUpdate.file)) throw new VaultError('no_update', tc("No hay ninguna actualización descargada"));
+    try {
+      vault?.backup(tc("antes de actualizar a la v{0}", pendingUpdate.version));
+    } catch {
+      /* la copia no debe impedir la actualización */
+    }
+    scheduleSwap(exe, pendingUpdate.file, true);
+    setTimeout(() => app.quit(), 300);
+    return true;
+  },
+  /** Captura una zona de la ventana (la tarjeta para compartir) y la guarda como PNG donde elijas. */
+  'window.captureToFile': async (rect: CaptureRect, defaultName: string) => {
+    const image = await captureRect(rect);
+    const safeName = String(defaultName || 'build').replace(/[\\/:*?"<>|]+/g, '').slice(0, 80) || 'build';
+    const r = await dialog.showSaveDialog(win!, { title: tc("Guardar imagen"), defaultPath: path.join(app.getPath('pictures'), safeName + '.png'), filters: [{ name: 'PNG', extensions: ['png'] }] });
+    if (r.canceled || !r.filePath) return null;
+    fs.writeFileSync(r.filePath, image.toPNG());
+    return r.filePath;
+  },
+  /** Captura la tarjeta y la copia al portapapeles (para pegarla en Discord, WhatsApp…). */
+  'window.captureToClipboard': async (rect: CaptureRect) => {
+    const png = (await captureRect(rect)).toPNG();
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(png)], { type: 'image/png' }) })]);
+    return true;
   },
   'window.setTheme': (theme: 'dark' | 'light') => {
     nativeTheme.themeSource = theme;

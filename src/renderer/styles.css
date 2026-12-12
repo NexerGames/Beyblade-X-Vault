@@ -2622,3 +2622,30 @@ table.table {
 .tier-untiered { margin-top: 18px; padding: 14px; border-radius: 14px; border: 1px dashed var(--border); background: rgba(255, 255, 255, 0.015); }
 /* En tarjetas estrechas, la lista de piezas que faltan pasa a la línea siguiente en vez de cortarse. */
 .tier-card .badge.danger, .tier-card .badge.warn { white-space: normal; height: auto; line-height: 1.5; flex-wrap: wrap; max-width: 100%; }
+
+/* Mejores compras: precio propio y lista de deseos */
+.buy-price { display: inline-flex; align-items: center; gap: 6px; cursor: text; }
+.buy-price .input { width: 70px; height: 28px; padding: 2px 8px; text-align: right; font-weight: 700; }
+.buy-value { font-weight: 800; color: var(--accent-text); }
+.wish-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-3); cursor: pointer; }
+.wish-btn:hover { color: #ff4d8d; border-color: rgba(255, 77, 141, 0.5); }
+.wish-btn.on { color: #ff4d8d; border-color: rgba(255, 77, 141, 0.6); background: rgba(255, 77, 141, 0.12); }
+.wish-btn.on svg { fill: currentColor; }
+.wish-panel { margin-bottom: 16px; border-color: rgba(255, 77, 141, 0.35); background: linear-gradient(90deg, rgba(255, 77, 141, 0.08), transparent), var(--surface); }
+.wish-icon { color: #ff4d8d; fill: currentColor; }
+
+/* Tarjeta para compartir una build como imagen */
+.share-wrap { display: flex; justify-content: center; }
+.share-card {
+  width: 460px; padding: 22px 22px 14px; border-radius: 20px; position: relative; overflow: hidden;
+  background: radial-gradient(120% 80% at 50% 0%, rgba(0, 212, 255, 0.16), transparent 60%), radial-gradient(90% 70% at 100% 100%, rgba(255, 0, 128, 0.16), transparent 60%), #0b0e16;
+  border: 1px solid rgba(0, 212, 255, 0.35); box-shadow: inset 0 0 40px rgba(0, 212, 255, 0.06);
+}
+.share-head { text-align: center; margin-bottom: 6px; }
+.share-title { font-size: 26px; font-weight: 900; font-style: italic; letter-spacing: 0.01em; text-shadow: 0 0 18px rgba(0, 212, 255, 0.45); }
+.share-config { font-weight: 700; color: var(--accent-text); margin-top: 2px; }
+.share-sub { font-size: 12px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.12em; margin-top: 4px; }
+.share-card .exploded { background: transparent; border: none; box-shadow: none; }
+.share-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px; font-weight: 900; font-style: italic; letter-spacing: 0.06em; }
+.share-foot b { color: #ff2d55; }
+.share-foot-note { font-weight: 500; font-style: normal; letter-spacing: 0; color: var(--text-3); font-size: 11px; }

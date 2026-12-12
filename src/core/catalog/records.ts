@@ -87,6 +87,8 @@ export interface SourceResult {
   products: ProductRecord[];
   failures: SourceFailure[];
   notes?: string[];
+  /** Piezas duplicadas por un renombrado del wiki: from_uid es la misma pieza que to_uid. */
+  merges?: { from: string; to: string }[];
 }
 
 export const emptyResult = (): SourceResult => ({ parts: [], beyblades: [], products: [], failures: [], notes: [] });
@@ -100,4 +102,5 @@ export interface CatalogFile {
   parts?: PartRecord[];
   beyblades?: BeybladeRecord[];
   products?: ProductRecord[];
+  mergedParts?: { from: string; to: string }[];
 }

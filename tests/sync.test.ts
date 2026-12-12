@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { memDb, partId, registerWizard } from './helpers';
-import { parseBeybladePage, parseCodes, parsePartPage, parseProductPage, productUid, typeFromText } from '../src/core/sync/fandom';
+import { parseBeybladePage, parseCodes, parsePartPage, parseProductPage, productUid, sharesWord, typeFromText } from '../src/core/sync/fandom';
 import { parseLineup } from '../src/core/sync/takaratomy';
-import { normalizePrice, parseWikiDate, plain } from '../src/core/sync/wikitext';
-import { runSync, acceptStaged, listStaging, rejectStaged, stagingCounts, BUILTIN_SOURCES, importCatalog, fillContentsByJpName } from '../src/core/sync/engine';
+import { normalizePrice, parseWikiDate, plain, imageFileName, imageTabs, infobox } from '../src/core/sync/wikitext';
+import { runSync, acceptStaged, listStaging, rejectStaged, stagingCounts, BUILTIN_SOURCES, importCatalog, fillContentsByJpName, importSeed } from '../src/core/sync/engine';
 import { registerPack, getBeyblade } from '../src/core/services/collection';
+import { compareConfigs } from '../src/core/services/assembly';
 import { listProducts, getProduct, updatePart } from '../src/core/services/catalog';
 import { csvToCatalog, validateCatalogFile, exportCatalog } from '../src/core/catalog/catalogFile';
 import type { FetchLike } from '../src/core/sync/http';
@@ -432,5 +433,59 @@ describe('Lanzadores, estadios y packs con contenido por código', () => {
       ['Sword Dran 3-60F', 'D4730'],
       ['Arrow Wizard 4-80B', 'D4744'],
     ]);
+  });
+});
+
+describe('Imágenes de las fichas del wiki', () => {
+  it('lee nombres de archivo con comentarios o en formato [[File:…]]', () => {
+    expect(imageFileName('LeonFang T4-60A.jpg<!-- antigua: x.png -->')).toBe('LeonFang T4-60A.jpg');
+    expect(imageFileName('[[File:CobaltDrake 9-60R.png|200px]]')).toBe('CobaltDrake 9-60R.png');
+    expect(imageFileName('<tabber>')).toBeNull();
+  });
+  it('lee las pestañas de imagen y no rompe el resto de la ficha', () => {
+    const t = `{{Product Infobox\n|Image=<tabber>\n|-| D4730=[[File:Scythe and Sword.png]]\n|-| D4744=[[File:Arrow and Shield.png]]\n</tabber>\n|ProductCode=D4730<br>D4744\n|Series=Beyblade X\n}}`;
+    expect(imageTabs(t)).toEqual([
+      { label: 'D4730', file: 'Scythe and Sword.png' },
+      { label: 'D4744', file: 'Arrow and Shield.png' },
+    ]);
+    const ib = infobox(t, 'Product Infobox')!;
+    expect(ib.Image).toBe('Scythe and Sword.png');
+    expect(ib.ProductCode).toBe('D4730<br>D4744');
+    expect(ib.Series).toBe('Beyblade X');
+  });
+  it('un código comentado en la ficha no cuenta', () => {
+    const ib = infobox(`{{Beyblade Infobox\n|ProductCode=G3063<!-- (Hasbro)<br>BX-00 (Takara Tomy)-->\n|Series=Beyblade X\n}}`, 'Beyblade Infobox')!;
+    expect(ib.ProductCode.trim()).toBe('G3063');
+  });
+});
+
+describe('Piezas renombradas en el wiki', () => {
+  it('sigue la redirección sólo si es la misma pieza con otro nombre', () => {
+    for (const [a, b] of [['BearScratch', 'Savage Bear'], ['MammothTusk', 'Tusk Mammoth'], ['CrocoCrunch', 'Bite Croc'], ['Antlers', 'Antler'], ['BisonValor', 'Valor Bison']]) expect(sharesWord(a, b)).toBe(true);
+    // Piezas de colaboraciones que el wiki redirige a su molde base: son piezas distintas.
+    for (const [a, b] of [['Mosasaurus', 'TriceraSpiky'], ['Quetzalcoatlus', 'Talon Ptera'], ['Snowtrooper', 'Stormtrooper'], ['T. Rex', 'TyrannoBeat']]) expect(sharesWord(a, b)).toBe(false);
+  });
+});
+
+describe('Piezas duplicadas por un renombrado del wiki', () => {
+  it('pasa tus piezas físicas a la pieza correcta sin tocar el montaje original', () => {
+    const db = memDb();
+    const cat = (parts: any[], merged?: any[]) => ({ format: 'beyblade-x-vault-catalog', version: 1, parts, beyblades: [], products: [], mergedParts: merged }) as any;
+    importSeed(db, cat([{ uid: 'blade:bearscratch', kind: 'blade', name: 'BearScratch', incomplete: true }, { uid: 'ratchet:5-60', kind: 'ratchet', name: '5-60' }, { uid: 'bit:flat', kind: 'bit', name: 'Flat' }]));
+    const old = partId(db, 'blade:bearscratch');
+    const { beybladeIds } = registerPack(db, { name: 'Mi pack', brandId: 2, beyblades: [{ name: 'Bear Scratch 5-60F', parts: { blade: old, ratchet: partId(db, 'ratchet:5-60'), bit: partId(db, 'bit:flat') } }] }) as any;
+    importSeed(db, cat([{ uid: 'blade:savage-bear', kind: 'blade', name: 'Savage Bear' }], [{ from: 'blade:bearscratch', to: 'blade:savage-bear' }]));
+    const target = partId(db, 'blade:savage-bear');
+    expect(db.get<any>('SELECT COUNT(*) n FROM physical_pieces WHERE part_id = ?', old).n).toBe(0);
+    expect(db.get<any>('SELECT COUNT(*) n FROM physical_pieces WHERE part_id = ?', target).n).toBe(1);
+    // El original conserva lo registrado y la comparación lo da por la misma pieza.
+    expect(db.get<any>(`SELECT COUNT(*) n FROM original_configuration_components WHERE part_id = ?`, old).n).toBe(1);
+    const beyId = beybladeIds?.[0] ?? db.get<any>('SELECT id FROM collection_beyblades LIMIT 1').id;
+    const cmp = compareConfigs(db, beyId);
+    expect(cmp.slots.find((s: any) => s.slot === 'blade')!.status).not.toBe('different');
+    expect(db.get<any>(`SELECT COUNT(*) n FROM history_events WHERE action = 'catalog_merge'`).n).toBe(1);
+    // Volver a importar no repite nada.
+    importSeed(db, cat([], [{ from: 'blade:bearscratch', to: 'blade:savage-bear' }]));
+    expect(db.get<any>(`SELECT COUNT(*) n FROM history_events WHERE action = 'catalog_merge'`).n).toBe(1);
   });
 });

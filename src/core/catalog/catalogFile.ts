@@ -249,7 +249,7 @@ export function csvToCatalog(text: string): { file: CatalogFile | null; issues: 
 }
 
 /** Exporta el catálogo local completo en el formato documentado. */
-export function exportCatalog(db: Db): CatalogFile {
+export function exportCatalog(db: Db): CatalogFile & { mergedParts: { from: string; to: string }[] } {
   const brandCode = new Map(db.all<any>('SELECT id, code FROM brands').map((b) => [b.id, b.code]));
   const partUid = new Map<number, string>();
   const parts: PartRecord[] = db.all<any>('SELECT * FROM catalog_parts ORDER BY kind, name').map((p) => {
@@ -322,5 +322,6 @@ export function exportCatalog(db: Db): CatalogFile {
     sourceUrl: p.source_url,
     incomplete: p.verification === 'pending',
   }));
-  return { format: 'beyblade-x-vault-catalog', version: 1, generatedAt: new Date().toISOString(), source: { key: 'export', name: 'Exportación de Beyblade X Vault' }, parts, beyblades, products };
+  const mergedParts = db.all<any>('SELECT from_uid, to_uid FROM part_merges ORDER BY from_uid').map((r) => ({ from: r.from_uid as string, to: r.to_uid as string }));
+  return { format: 'beyblade-x-vault-catalog', version: 1, generatedAt: new Date().toISOString(), source: { key: 'export', name: 'Exportación de Beyblade X Vault' }, parts, beyblades, products, mergedParts };
 }

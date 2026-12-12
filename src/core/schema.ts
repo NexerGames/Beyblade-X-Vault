@@ -452,4 +452,24 @@ CREATE TABLE meta_tournaments (
 CREATE INDEX ix_meta_tournaments_date ON meta_tournaments(date);
 `;
 
-export const MIGRATIONS: string[] = [M1, M2];
+/** M3: precio que el usuario anota para cada producto y lista de deseos (Mejores compras). */
+const M3 = `
+CREATE TABLE product_prices (
+  product_id  INTEGER PRIMARY KEY REFERENCES catalog_products(id) ON DELETE CASCADE,
+  amount      REAL NOT NULL CHECK (amount >= 0),
+  currency    TEXT NOT NULL,
+  updated_at  TEXT NOT NULL DEFAULT ${TS}
+);
+-- Piezas que el wiki renombró: "from" es la misma pieza que "to" (p. ej. BearScratch = Savage Bear).
+CREATE TABLE part_merges (
+  from_uid    TEXT PRIMARY KEY,
+  to_uid      TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT ${TS}
+);
+CREATE TABLE wishlist (
+  product_id  INTEGER PRIMARY KEY REFERENCES catalog_products(id) ON DELETE CASCADE,
+  added_at    TEXT NOT NULL DEFAULT ${TS}
+);
+`;
+
+export const MIGRATIONS: string[] = [M1, M2, M3];

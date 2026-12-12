@@ -71,8 +71,10 @@ export function parseTemplateParams(body: string): Record<string, string> {
 }
 
 export function infobox(text: string, name: string): Record<string, string> | null {
-  const body = extractTemplate(text, name);
-  if (body === null) return null;
+  const raw = extractTemplate(text, name);
+  if (raw === null) return null;
+  // Los comentarios ("Archivo.jpg<!-- … -->", "G3063<!-- (Hasbro)… -->") no forman parte del valor.
+  const body = raw.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
   // Los campos de imagen pueden contener una galería: "<gallery>\nArchivo.png|Pie\n...</gallery>".
   // Se sustituye por el primer archivo para no romper el reparto de parámetros por "|".
   const flat = body.replace(/<gallery[^>]*>([\s\S]*?)<\/gallery>/gi, (_m, inner: string) => {
@@ -81,7 +83,7 @@ export function infobox(text: string, name: string): Record<string, string> | nu
       .map((l) => l.split('|')[0].trim())
       .find((l) => /\.(png|jpe?g|gif|webp)$/i.test(l));
     return first ?? '';
-  });
+  }).replace(/<tabber>([\s\S]*?)<\/tabber>/gi, (_m, inner: string) => tabberFiles(inner)[0]?.file ?? '');
   return parseTemplateParams(flat);
 }
 
@@ -160,4 +162,26 @@ export function normalizePrice(v: string | undefined | null): string | null {
     }
   }
   return out.length ? [...new Set(out)].join(' / ') : null;
+}
+
+/** Imágenes de un bloque <tabber> ("|-|D4730=[[File:A.png]] |-|Hasbro=[[File:B.png]]") con su pestaña. */
+export function tabberFiles(inner: string): { label: string; file: string }[] {
+  const out: { label: string; file: string }[] = [];
+  for (const m of inner.matchAll(/(?:^|\|-\|)\s*([^=|\n]+?)\s*=\s*\[\[(?:File|Image):([^|\]]+)/gi)) out.push({ label: m[1].trim(), file: m[2].trim() });
+  return out;
+}
+
+/** Pestañas de imagen del campo Image de la ficha (vacío si no usa <tabber>). */
+export function imageTabs(text: string): { label: string; file: string }[] {
+  const m = /\|\s*Image1?\s*=\s*<tabber>([\s\S]*?)<\/tabber>/i.exec(text);
+  return m ? tabberFiles(m[1]) : [];
+}
+
+/** Nombre de archivo de un valor de imagen: "A.png", "[[File:A.png|200px]]". */
+export function imageFileName(v: string | undefined | null): string | null {
+  if (!v) return null;
+  const s = v.replace(/<!--[\s\S]*?(?:-->|$)/g, '').trim();
+  const link = /\[\[(?:File|Image):([^|\]]+)/i.exec(s);
+  const name = (link ? link[1] : s).trim();
+  return /\.(png|jpe?g|gif|webp)$/i.test(name) && !name.includes('<') ? name : null;
 }

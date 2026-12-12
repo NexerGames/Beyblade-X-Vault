@@ -15,7 +15,7 @@ for (const block of c.matchAll(/export const [A-Z_]+_LABEL[^=]*=\s*\{([\s\S]*?)\
 for (const m of c.matchAll(/label: '([^']+)'/g)) keys.add(m[1]);
 for (const m of c.matchAll(/name: '([^']+)'/g)) keys.add(m[1]);
 // Mensajes de error estáticos del núcleo
-const walkCore = walk('src/core').filter((f) => f.endsWith('.ts'));
+const walkCore = [...walk('src/core'), 'electron/main.ts'].filter((f) => f.endsWith('.ts'));
 for (const f of walkCore) {
   const s = fs.readFileSync(f, 'utf8');
   for (const m of s.matchAll(/(?:new VaultError\(|assert\([^,]+,\s*)'[a-z_]+',\s*'([^'$]+)'/g)) keys.add(m[1]);

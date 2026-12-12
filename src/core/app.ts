@@ -22,7 +22,7 @@ import type { CatalogFile } from './catalog/records';
 import type { FetchLike } from './sync/http';
 import type { Slot } from '../shared/constants';
 import * as meta from './competitive/service';
-import { bestBuys, type BuyOptions } from './competitive/buys';
+import { bestBuys, setProductPrice, setWished, type BuyOptions } from './competitive/buys';
 import type { MetaPeriod } from './competitive/beywatch';
 import { APP_CONFIG } from '../shared/appConfig';
 import { setCoreLanguage } from './i18n';
@@ -317,6 +317,8 @@ export function createApi(app: VaultApp) {
     'meta.tournaments': (f?: { search?: string; region?: string; limit?: number }) => meta.metaTournaments(db(), f),
     'meta.tournament': (id: string) => meta.metaTournament(db(), app.deps.fetch, id),
     'meta.bestBuys': (o?: BuyOptions) => bestBuys(db(), o),
+    'buys.setPrice': (productId: number, amount: number | null, currency: string) => setProductPrice(db(), productId, amount, currency),
+    'buys.setWished': (productId: number, wished: boolean) => setWished(db(), productId, wished),
     'meta.createBuild': (period: MetaPeriod, key: string) => meta.buildFromCombo(db(), period, key),
 
     // Historial

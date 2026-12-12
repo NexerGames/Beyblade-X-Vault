@@ -12,6 +12,7 @@ import type { Db } from '../db';
 import { VaultError, assert } from '../util';
 import { KIND_LABEL, SLOTS, formatConfig, type Slot } from '../../shared/constants';
 import { logEvent } from './history';
+import { samePart } from '../sync/engine';
 
 import { tc } from '../i18n';
 
@@ -92,7 +93,7 @@ export function compareConfigs(db: Db, beyId: number): { slots: SlotComparison[]
     if (o && !c) status = 'missing';
     else if (!o && c) status = 'added';
     else if (o!.pieceId && o!.pieceId === c!.pieceId) status = 'same';
-    else if (o!.partId === c!.partId) status = 'same_part';
+    else if (samePart(db, o!.partId, c!.partId)) status = 'same_part';
     else status = 'different';
     slots.push({ slot, original: o, current: c, status });
   }
@@ -294,10 +295,13 @@ export function previewRestore(db: Db, beyId: number) {
     const base = { slot: o.slot, partId: o.partId, partName: o.partName, originalPieceId: o.pieceId, originalCode: o.code };
     const findSubstitute = () => {
       const s = db.get<any>(
-        `SELECT pp.id, pp.code FROM physical_pieces pp WHERE pp.part_id = ? AND pp.status = 'owned'
+        `SELECT pp.id, pp.code FROM physical_pieces pp
+         WHERE (pp.part_id = ? OR pp.part_id IN (SELECT p2.id FROM part_merges m JOIN catalog_parts p1 ON p1.uid = m.from_uid JOIN catalog_parts p2 ON p2.uid = m.to_uid WHERE p1.id = ?))
+           AND pp.status = 'owned'
            AND NOT EXISTS (SELECT 1 FROM current_configurations c WHERE c.piece_id = pp.id)
            AND NOT EXISTS (SELECT 1 FROM reservations r WHERE r.piece_id = pp.id)
          ORDER BY pp.id LIMIT 1`,
+        o.partId,
         o.partId,
       );
       return s ? { id: s.id, code: s.code } : null;

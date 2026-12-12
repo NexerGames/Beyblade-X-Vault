@@ -8,6 +8,11 @@ type NativeApi = {
   'shell.showItem': (p: string) => void;
   'shell.openExternal': (url: string) => void;
   'window.setTheme': (theme: 'dark' | 'light') => void;
+  'update.canInstall': () => boolean;
+  'update.download': () => { version: string; verified: boolean };
+  'update.restart': () => boolean;
+  'window.captureToFile': (rect: { x: number; y: number; width: number; height: number }, defaultName: string) => string | null;
+  'window.captureToClipboard': (rect: { x: number; y: number; width: number; height: number }) => boolean;
 };
 
 export type Api = VaultApi & NativeApi;
@@ -46,7 +51,7 @@ export function onInvalidate(cb: () => void) {
   };
 }
 
-const READ_PREFIXES = ['app.', 'settings.get', 'catalog.counts', 'catalog.parts', 'catalog.part', 'catalog.beyblades', 'catalog.beyblade', 'catalog.products', 'catalog.product', 'catalog.sources', 'catalog.previewFile', 'sync.staging', 'sync.stagingCounts', 'sync.history', 'sync.running', 'collection.packs', 'collection.pack', 'collection.beyblades', 'collection.beyblade', 'collection.series', 'assembly.check', 'assembly.previewRestore', 'assembly.compare', 'inventory.pieces', 'inventory.piece', 'inventory.availability', 'builds.list', 'builds.get', 'builds.shared', 'builds.compare', 'history.', 'tags.list', 'tags.get', 'backup.list', 'backup.inspect', 'backup.integrity', 'meta.status', 'meta.running', 'meta.combos', 'meta.blades', 'meta.tournaments', 'meta.tournament', 'meta.bestBuys', 'dialog.', 'shell.', 'window.'];
+const READ_PREFIXES = ['app.', 'settings.get', 'catalog.counts', 'catalog.parts', 'catalog.part', 'catalog.beyblades', 'catalog.beyblade', 'catalog.products', 'catalog.product', 'catalog.sources', 'catalog.previewFile', 'sync.staging', 'sync.stagingCounts', 'sync.history', 'sync.running', 'collection.packs', 'collection.pack', 'collection.beyblades', 'collection.beyblade', 'collection.series', 'assembly.check', 'assembly.previewRestore', 'assembly.compare', 'inventory.pieces', 'inventory.piece', 'inventory.availability', 'builds.list', 'builds.get', 'builds.shared', 'builds.compare', 'history.', 'tags.list', 'tags.get', 'backup.list', 'backup.inspect', 'backup.integrity', 'meta.status', 'meta.running', 'meta.combos', 'meta.blades', 'meta.tournaments', 'meta.tournament', 'meta.bestBuys', 'update.canInstall', 'dialog.', 'shell.', 'window.'];
 
 function isRead(m: string) {
   return READ_PREFIXES.some((p) => (p.endsWith('.') ? m.startsWith(p) : m === p));

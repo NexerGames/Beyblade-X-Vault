@@ -15,6 +15,9 @@ export interface UpdateInfo {
   newer: boolean;
   pageUrl: string | null;
   exeUrl: string | null;
+  /** Tamaño y huella "sha256:…" que publica GitHub para el .exe (para comprobar la descarga). */
+  exeSize: number | null;
+  exeDigest: string | null;
   zipUrl: string | null;
   notes: string | null;
   publishedAt: string | null;
@@ -28,7 +31,7 @@ export function semverCmp(a: string, b: string): number {
 }
 
 export async function checkForUpdate(fetch: FetchLike, repo: string, current: string): Promise<UpdateInfo> {
-  const base: UpdateInfo = { enabled: !!repo, status: 'disabled', current, latest: null, newer: false, pageUrl: null, exeUrl: null, zipUrl: null, notes: null, publishedAt: null };
+  const base: UpdateInfo = { enabled: !!repo, status: 'disabled', current, latest: null, newer: false, pageUrl: null, exeUrl: null, exeSize: null, exeDigest: null, zipUrl: null, notes: null, publishedAt: null };
   if (!repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return base;
   let r;
   try {
@@ -45,7 +48,9 @@ export async function checkForUpdate(fetch: FetchLike, repo: string, current: st
     return { ...base, status: 'unavailable' };
   }
   const latest = String(j.tag_name ?? '').replace(/^v/i, '') || null;
-  const asset = (name: string) => (Array.isArray(j.assets) ? j.assets.find((a: any) => a?.name === name)?.browser_download_url ?? null : null);
+  const find = (name: string) => (Array.isArray(j.assets) ? j.assets.find((a: any) => a?.name === name) ?? null : null);
+  const asset = (name: string) => find(name)?.browser_download_url ?? null;
+  const exe = find(EXE_ASSET);
   const safe = (u: unknown) => (typeof u === 'string' && /^https:\/\/github\.com\//.test(u) ? u : null);
   const newer = !!latest && semverCmp(latest, current) > 0;
   return {
@@ -55,6 +60,8 @@ export async function checkForUpdate(fetch: FetchLike, repo: string, current: st
     newer,
     pageUrl: safe(j.html_url) ?? `https://github.com/${repo}/releases/latest`,
     exeUrl: safe(asset(EXE_ASSET)),
+    exeSize: Number.isFinite(exe?.size) ? Number(exe.size) : null,
+    exeDigest: typeof exe?.digest === 'string' && /^sha256:[0-9a-f]{64}$/i.test(exe.digest) ? exe.digest : null,
     zipUrl: safe(asset(ZIP_ASSET)),
     notes: typeof j.body === 'string' ? j.body.slice(0, 2000) : null,
     publishedAt: j.published_at ?? null,

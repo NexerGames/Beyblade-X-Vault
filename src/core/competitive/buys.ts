@@ -12,7 +12,9 @@
  * Cada producto devuelve el desglose pieza a pieza para poder comprobarlo.
  */
 import type { Db } from '../db';
-import { parseJson } from '../util';
+import { nowIso } from '../db';
+import { VaultError, parseJson } from '../util';
+import { tc } from '../i18n';
 import type { PartKind } from '../../shared/constants';
 import type { MetaPart, MetaPeriod } from './beywatch';
 import { buildPartIndex, snapshotId } from './service';
@@ -103,6 +105,12 @@ export interface BuyRow {
   parts: BuyPart[];
   variants: BuyVariant[];
   bestVariant: BuyVariant | null;
+  /** Precio que el usuario ha anotado (el de su tienda); null si no ha puesto ninguno. */
+  myPrice: number | null;
+  myCurrency: string | null;
+  /** Puntos de meta por cada 10 unidades de moneda: score / precio × 10. */
+  valuePer10: number | null;
+  wished: boolean;
 }
 
 export interface BuyOptions {
@@ -113,6 +121,8 @@ export interface BuyOptions {
   productType?: string;
   search?: string;
   limit?: number;
+  onlyWishlist?: boolean;
+  sort?: 'score' | 'value';
 }
 
 function scoreParts(parts: Map<number, BuyPart>, considerOwned: boolean): number {
@@ -129,7 +139,7 @@ export function bestBuys(db: Db, o: BuyOptions = {}) {
   const period = o.period ?? '90d';
   const considerOwned = o.considerOwned ?? true;
   const { shares, comboSlots } = partMetaShares(db, period);
-  if (!comboSlots) return { period, comboSlots, rows: [] as BuyRow[] };
+  if (!comboSlots) return { period, comboSlots, rows: [] as BuyRow[], wishlist: wishlistSummary(db, [], considerOwned) };
 
   const partRows = new Map<number, any>(
     db
@@ -152,9 +162,14 @@ export function bestBuys(db: Db, o: BuyOptions = {}) {
   if (o.brandId) where.push('pr.brand_id = ?'), params.push(o.brandId);
   if (o.productType) where.push('pr.product_type = ?'), params.push(o.productType);
   if (o.search) where.push('(pr.name LIKE ? OR pr.product_code LIKE ? OR pr.jp_name LIKE ?)'), params.push(`%${o.search}%`, `%${o.search}%`, `%${o.search}%`);
+  if (o.onlyWishlist) where.push('w.product_id IS NOT NULL');
   const products = db.all<any>(
-    `SELECT pr.*, (SELECT COUNT(*) FROM collection_packs cp WHERE cp.catalog_product_id = pr.id) owned_packs
-     FROM catalog_products pr ${where.length ? 'WHERE ' + where.join(' AND ') : ''}`,
+    `SELECT pr.*, (SELECT COUNT(*) FROM collection_packs cp WHERE cp.catalog_product_id = pr.id) owned_packs,
+            pp.amount my_price, pp.currency my_currency, w.product_id IS NOT NULL wished
+     FROM catalog_products pr
+     LEFT JOIN product_prices pp ON pp.product_id = pr.id
+     LEFT JOIN wishlist w ON w.product_id = pr.id
+     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}`,
     ...params,
   );
   const comps = new Map<number, any[]>();
@@ -250,6 +265,10 @@ export function bestBuys(db: Db, o: BuyOptions = {}) {
       parts: sortedParts,
       variants,
       bestVariant: variants[0] ?? null,
+      myPrice: pr.my_price ?? null,
+      myCurrency: pr.my_currency ?? null,
+      valuePer10: pr.my_price > 0 ? (score / pr.my_price) * 10 : null,
+      wished: !!pr.wished,
     });
   }
   rows.sort((a, b) => b.score - a.score || (b.releaseDate ?? '').localeCompare(a.releaseDate ?? ''));
@@ -259,5 +278,57 @@ export function bestBuys(db: Db, o: BuyOptions = {}) {
     const rel = top ? r.score / top : 0;
     r.grade = r.score < 0.5 ? 'D' : rel >= 0.7 ? 'S' : rel >= 0.45 ? 'A' : rel >= 0.25 ? 'B' : rel >= 0.1 ? 'C' : 'D';
   }
-  return { period, comboSlots, rows: rows.slice(0, o.limit ?? 400) };
+  if (o.sort === 'value') rows.sort((a, b) => (b.valuePer10 ?? -1) - (a.valuePer10 ?? -1) || b.score - a.score);
+  return { period, comboSlots, rows: rows.slice(0, o.limit ?? 400), wishlist: wishlistSummary(db, rows, considerOwned) };
+}
+
+/**
+ * Resumen de la lista de deseos: piezas del meta que conseguirías comprándolo todo (cada pieza una vez,
+ * aunque venga en varios packs) y lo que costaría según los precios anotados.
+ */
+function wishlistSummary(db: Db, rows: BuyRow[], considerOwned: boolean) {
+  const wished = rows.filter((r) => r.wished);
+  const parts = new Map<number, BuyPart>();
+  for (const r of wished) for (const p of r.parts) if (p.isMeta && !parts.has(p.partId)) parts.set(p.partId, { ...p, copies: 1 });
+  let score = 0;
+  for (const p of parts.values()) score += p.share * (considerOwned && p.owned > 0 ? OWNED_FACTOR : 1);
+  const priced = wished.filter((r) => r.myPrice != null);
+  const currencies = [...new Set(priced.map((r) => r.myCurrency))];
+  return {
+    count: db.get<any>('SELECT COUNT(*) n FROM wishlist')?.n ?? 0,
+    shown: wished.length,
+    score,
+    newMetaParts: [...parts.values()].filter((p) => p.owned === 0).sort((a, b) => b.share - a.share),
+    ownedMetaParts: [...parts.values()].filter((p) => p.owned > 0).length,
+    total: currencies.length === 1 ? priced.reduce((n, r) => n + (r.myPrice ?? 0), 0) : null,
+    currency: currencies.length === 1 ? currencies[0] : null,
+    pricedCount: priced.length,
+  };
+}
+
+/** Anota (o borra, con amount = null) el precio que has visto para un producto. */
+export function setProductPrice(db: Db, productId: number, amount: number | null, currency: string) {
+  if (!db.get('SELECT 1 FROM catalog_products WHERE id = ?', productId)) throw new VaultError('not_found', tc("El producto no existe"));
+  if (amount == null || Number.isNaN(amount)) {
+    db.run('DELETE FROM product_prices WHERE product_id = ?', productId);
+    return null;
+  }
+  if (amount < 0 || amount > 100000) throw new VaultError('invalid', tc("Precio no válido"));
+  db.run(
+    `INSERT INTO product_prices(product_id, amount, currency, updated_at) VALUES (?,?,?,?)
+     ON CONFLICT(product_id) DO UPDATE SET amount = excluded.amount, currency = excluded.currency, updated_at = excluded.updated_at`,
+    productId,
+    Math.round(amount * 100) / 100,
+    currency,
+    nowIso(),
+  );
+  return amount;
+}
+
+/** Añade o quita un producto de la lista de deseos. */
+export function setWished(db: Db, productId: number, wished: boolean) {
+  if (!db.get('SELECT 1 FROM catalog_products WHERE id = ?', productId)) throw new VaultError('not_found', tc("El producto no existe"));
+  if (wished) db.run('INSERT OR IGNORE INTO wishlist(product_id) VALUES (?)', productId);
+  else db.run('DELETE FROM wishlist WHERE product_id = ?', productId);
+  return wished;
 }

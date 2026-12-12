@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { memDb, partId } from './helpers';
 import { storeMeta } from '../src/core/competitive/service';
-import { bestBuys, partMetaShares } from '../src/core/competitive/buys';
+import { bestBuys, partMetaShares, setProductPrice, setWished } from '../src/core/competitive/buys';
 import { importSeed } from '../src/core/sync/engine';
 import { registerPack } from '../src/core/services/collection';
 import type { MetaFetchResult } from '../src/core/competitive/beywatch';
@@ -109,5 +109,41 @@ describe('Mejores compras', () => {
   it('sin datos competitivos no inventa nada', () => {
     const db = memDb();
     expect(bestBuys(db, { period: '90d' }).rows).toEqual([]);
+  });
+});
+
+describe('Precio propio y lista de deseos', () => {
+  const pid = (db: any, name: string) => db.get(`SELECT id FROM catalog_products WHERE name = ?`, name).id;
+
+  it('calcula el valor por cada 10 € con el precio que anotas y puede ordenar por él', () => {
+    const db = setup();
+    setProductPrice(db, pid(db, 'Test Starter'), 26, 'EUR'); // 130 puntos / 26 € → 50 por cada 10 €
+    setProductPrice(db, pid(db, 'Pack sólo Bit Hexa'), 1, 'EUR'); // 10 puntos / 1 € → 100 por cada 10 €
+    const byScore = bestBuys(db, { period: '90d' }).rows;
+    expect(byScore[0].name).toBe('Test Starter');
+    expect(byScore[0].valuePer10).toBeCloseTo(50);
+    const byValue = bestBuys(db, { period: '90d', sort: 'value' }).rows;
+    expect(byValue[0].name).toBe('Pack sólo Bit Hexa');
+    expect(byValue[0].valuePer10).toBeCloseTo(100);
+    expect(byValue.find((r) => r.name === 'Starter Shark')!.valuePer10).toBeNull();
+    setProductPrice(db, pid(db, 'Test Starter'), null, 'EUR');
+    expect(bestBuys(db, { period: '90d' }).rows[0].myPrice).toBeNull();
+  });
+
+  it('la lista de deseos suma cada pieza del meta una sola vez y el coste total', () => {
+    const db = setup();
+    setWished(db, pid(db, 'Test Starter'), true);
+    setWished(db, pid(db, 'Random Booster'), true);
+    setProductPrice(db, pid(db, 'Test Starter'), 20, 'EUR');
+    setProductPrice(db, pid(db, 'Random Booster'), 15, 'EUR');
+    const r = bestBuys(db, { period: '90d' });
+    // WizardRod, 5-70 y Ball vienen en los dos: cuentan una vez (50 + 40 + 40) + SharkEdge, 3-60, LF (5 + 5 + 5).
+    expect(r.wishlist.score).toBeCloseTo(145);
+    expect(r.wishlist.total).toBe(35);
+    expect(r.wishlist.currency).toBe('EUR');
+    expect(r.wishlist.count).toBe(2);
+    expect(bestBuys(db, { period: '90d', onlyWishlist: true }).rows.map((x) => x.name).sort()).toEqual(['Random Booster', 'Test Starter']);
+    setWished(db, pid(db, 'Random Booster'), false);
+    expect(bestBuys(db, { period: '90d' }).wishlist.count).toBe(1);
   });
 });

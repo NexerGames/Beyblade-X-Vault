@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Download, Sparkles } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Download, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
 import { call } from '../lib/api';
 import { fmtDate } from '../lib/format';
 import { Modal } from './ui';
@@ -13,9 +13,31 @@ export function downloadUpdate(u: UpdateInfo, portableFolder: boolean) {
   if (url) call('shell.openExternal', url).catch(() => {});
 }
 
+type Phase = { kind: 'idle' } | { kind: 'downloading'; done: number; total: number | null } | { kind: 'ready'; verified: boolean } | { kind: 'error'; message: string };
+
 export function UpdateBanner({ update, portableFolder, onClose }: { update: UpdateInfo; portableFolder: boolean; onClose: () => void }) {
   const [notes, setNotes] = useState(false);
   const [started, setStarted] = useState(false);
+  // La versión portable .exe puede actualizarse sola; la versión carpeta, no.
+  const [canInstall, setCanInstall] = useState(false);
+  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  useEffect(() => {
+    call('update.canInstall').then(setCanInstall, () => setCanInstall(false));
+    return window.vault.onEvent((ev) => {
+      if (ev?.type === 'update-progress') setPhase({ kind: 'downloading', done: ev.done, total: ev.total });
+    });
+  }, []);
+  const install = async () => {
+    setPhase({ kind: 'downloading', done: 0, total: update.exeSize ?? null });
+    try {
+      const r = await call('update.download');
+      setPhase({ kind: 'ready', verified: r.verified });
+    } catch (e) {
+      setPhase({ kind: 'error', message: (e as Error).message });
+    }
+  };
+  const mb = (n: number) => (n / 1048576).toFixed(0);
+  const primary = () => (canInstall ? install() : (downloadUpdate(update, portableFolder), setStarted(true)));
   return (
     <>
       <div className="update-banner">
@@ -23,23 +45,43 @@ export function UpdateBanner({ update, portableFolder, onClose }: { update: Upda
         <div style={{ flex: 1 }}>
           <b>{tr('¡Nueva versión disponible! v{0}', update.latest)}</b>{' '}
           <span className="muted small">{tr('(tienes la v{0})', update.current)}</span>
-          {started && <div className="small">{tr('Se está descargando en tu navegador. Cuando termine, cierra esta app y abre el archivo nuevo: tu colección se conserva.')}</div>}
-          {!started && <div className="small muted">{tr('¿Quieres descargarla?')}</div>}
+          {phase.kind === 'downloading' && (
+            <div className="small">
+              {tr('Descargando… {0} de {1} MB', mb(phase.done), phase.total ? mb(phase.total) : '?')}
+              <div className="mini-bar" style={{ width: 220, marginTop: 4 }}>
+                <div style={{ width: `${phase.total ? Math.min(100, (phase.done / phase.total) * 100) : 5}%` }} />
+              </div>
+            </div>
+          )}
+          {phase.kind === 'ready' && (
+            <div className="small">
+              <ShieldCheck size={13} style={{ verticalAlign: '-2px', color: 'var(--ok)' }} />{' '}
+              {phase.verified ? tr('Descargada y comprobada con la huella publicada en GitHub.') : tr('Descargada.')} {tr('Al reiniciar se hace una copia de seguridad y se abre la versión nueva. Tu colección se conserva.')}
+            </div>
+          )}
+          {phase.kind === 'error' && <div className="small" style={{ color: 'var(--danger)' }}>{tr('No se pudo actualizar: {0}', phase.message)}</div>}
+          {phase.kind === 'idle' && started && <div className="small">{tr('Se está descargando en tu navegador. Cuando termine, cierra esta app y abre el archivo nuevo: tu colección se conserva.')}</div>}
+          {phase.kind === 'idle' && !started && <div className="small muted">{canInstall ? tr('¿Quieres actualizar ahora? Se descarga y se instala sola.') : tr('¿Quieres descargarla?')}</div>}
         </div>
         {update.notes && (
           <button className="btn ghost sm" onClick={() => setNotes(true)}>
             {tr('Ver novedades')}
           </button>
         )}
-        <button
-          className="btn primary sm"
-          onClick={() => {
-            downloadUpdate(update, portableFolder);
-            setStarted(true);
-          }}
-        >
-          <Download size={14} /> {tr('Descargar')}
-        </button>
+        {phase.kind === 'ready' ? (
+          <button className="btn primary sm" onClick={() => call('update.restart').catch((e) => setPhase({ kind: 'error', message: (e as Error).message }))}>
+            <RefreshCw size={14} /> {tr('Reiniciar y actualizar')}
+          </button>
+        ) : (
+          <button className="btn primary sm" disabled={phase.kind === 'downloading'} onClick={primary}>
+            <Download size={14} /> {canInstall ? tr('Actualizar ahora') : tr('Descargar')}
+          </button>
+        )}
+        {phase.kind === 'error' && (
+          <button className="btn sm" onClick={() => (downloadUpdate(update, portableFolder), setStarted(true), setPhase({ kind: 'idle' }))}>
+            {tr('Descargar desde GitHub')}
+          </button>
+        )}
         <button className="btn ghost sm" onClick={onClose}>
           {tr('Más tarde')}
         </button>
@@ -56,9 +98,11 @@ export function UpdateBanner({ update, portableFolder, onClose }: { update: Upda
                   {tr('Ver en GitHub')}
                 </button>
               )}
-              <button className="btn primary" onClick={() => (downloadUpdate(update, portableFolder), setStarted(true), setNotes(false))}>
-                <Download size={14} /> {tr('Descargar')}
-              </button>
+              {phase.kind === 'idle' && (
+                <button className="btn primary" onClick={() => (primary(), setNotes(false))}>
+                  <Download size={14} /> {canInstall ? tr('Actualizar ahora') : tr('Descargar')}
+                </button>
+              )}
             </>
           }
         >

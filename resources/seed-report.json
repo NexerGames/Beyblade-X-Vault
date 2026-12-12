@@ -8,15 +8,16 @@
       "name": "Beyblade Wiki (Fandom)",
       "status": "ok",
       "counts": {
-        "parts": 312,
+        "parts": 300,
         "beyblades": 297,
         "products": 265
       },
       "failures": [],
       "notes": [
+        "12 pieza(s) resueltas siguiendo páginas renombradas del wiki",
         "1093 páginas analizadas en 39 categorías"
       ],
-      "durationMs": 41640
+      "durationMs": 42217
     },
     {
       "key": "takaratomy_official",
@@ -32,14 +33,14 @@
         "81 productos oficiales leídos",
         "2 producto(s) oficiales enlazados con su Beyblade por nombre japonés exacto"
       ],
-      "durationMs": 2832
+      "durationMs": 2461
     }
   ],
   "staged": {
-    "new": 955,
+    "new": 943,
     "modified": 0,
     "conflict": 0,
-    "incomplete": 121,
+    "incomplete": 109,
     "unchanged": 0,
     "previouslyRejected": 0
   }

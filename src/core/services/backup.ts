@@ -165,6 +165,8 @@ const EXPORT_TABLES = [
   'catalog_sync_history',
   'catalog_sync_staging',
   'catalog_rejections',
+  'product_prices',
+  'wishlist',
 ];
 
 export const EXPORT_FORMAT = 'beyblade-x-vault-export';

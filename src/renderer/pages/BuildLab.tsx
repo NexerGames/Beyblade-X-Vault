@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Columns3, Copy, FlaskConical, Lock, Pencil, Plus, Search, Swords, Trash2, Trophy, Unlock, Wrench } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Columns3, Copy, FlaskConical, Lock, Pencil, Plus, Search, Share2, Swords, Trash2, Trophy, Unlock, Wrench } from 'lucide-react';
 import { ApiError, call } from '../lib/api';
 import { useData, useDebounced } from '../lib/hooks';
 import { fmtDate, todayIso } from '../lib/format';
 import { Alert, Empty, FavButton, Field, Loading, Modal, TagInput, VaultImg, useConfirm, useErrorHandler, useToast } from '../components/ui';
 import { ExplodedView } from '../components/Exploded';
+import { ShareBuildModal } from '../components/ShareCard';
 import { LayoutSelect, PartPicker, PiecePicker, layoutSlots } from '../components/pickers';
 import { FINISH_LABEL, KIND_LABEL, STRATEGIES, STRATEGY_LABEL, layoutForSlots, type Slot } from '../../shared/constants';
 
@@ -346,6 +347,7 @@ export function BuildDetail() {
   const { data: b, loading, error } = useData(() => call('builds.get', id), [id]);
   const { data: tags } = useData(() => call('tags.list'), []);
   const [edit, setEdit] = useState(false);
+  const [share, setShare] = useState(false);
   const [assemble, setAssemble] = useState(false);
   const [battle, setBattle] = useState({ battleDate: todayIso(), result: 'win' as 'win' | 'loss' | 'draw', finishType: '', opponent: '', notes: '' });
   const onError = useErrorHandler();
@@ -389,8 +391,19 @@ export function BuildDetail() {
     }
   };
 
+  const shareModal = share && (
+    <ShareBuildModal
+      name={b.name}
+      config={b.configText}
+      subtitle={tr(STRATEGY_LABEL[b.strategy as keyof typeof STRATEGY_LABEL])}
+      parts={b.components.map((c) => ({ slot: c.slot, name: c.partName, abbreviation: c.abbreviation, imageId: c.imageId, imageUrl: c.imageUrl }))}
+      onClose={() => setShare(false)}
+    />
+  );
+
   return (
     <div className="page">
+      {shareModal}
       <button className="back-link" onClick={() => navigate('/builds')}>
         <ArrowLeft size={14} /> {tr("Build Lab")}
       </button>
@@ -431,6 +444,9 @@ export function BuildDetail() {
             </button>
             <button className="btn" onClick={duplicate}>
               <Copy size={15} /> {tr("Duplicar")}
+            </button>
+            <button className="btn" onClick={() => setShare(true)}>
+              <Share2 size={15} /> {tr("Compartir como imagen")}
             </button>
             <span className="spacer" />
             <button className="btn danger" onClick={remove}>

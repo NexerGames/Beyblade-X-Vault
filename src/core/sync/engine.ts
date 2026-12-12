@@ -166,6 +166,50 @@ export function fillContentsByJpName(db: Db, res: SourceResult, earlier: SourceR
   return filled;
 }
 
+/** Guarda las equivalencias de piezas renombradas (es un hecho del wiki, no un dato a revisar). */
+export function recordPartMerges(db: Db, merges: { from: string; to: string }[] | undefined) {
+  for (const m of merges ?? []) if (m.from !== m.to) db.run('INSERT OR REPLACE INTO part_merges(from_uid, to_uid) VALUES (?, ?)', m.from, m.to);
+}
+
+/**
+ * Pasa a la pieza correcta las piezas físicas y builds que apuntaban a una copia duplicada por un
+ * renombrado del wiki. Los montajes ORIGINALES no se tocan (son inmutables): conservan lo registrado.
+ */
+export function applyPartMerges(db: Db): number {
+  let moved = 0;
+  for (const m of db.all<any>('SELECT from_uid, to_uid FROM part_merges')) {
+    const from = db.get<any>('SELECT id, name, kind FROM catalog_parts WHERE uid = ?', m.from_uid);
+    const to = db.get<any>('SELECT id, name, kind FROM catalog_parts WHERE uid = ?', m.to_uid);
+    if (!from || !to || from.id === to.id || from.kind !== to.kind) continue;
+    const pieces = db.all<any>('SELECT id, code FROM physical_pieces WHERE part_id = ?', from.id);
+    const builds = Number(db.get<any>('SELECT COUNT(*) n FROM build_components WHERE part_id = ?', from.id)?.n ?? 0);
+    if (!pieces.length && !builds) continue;
+    db.run('UPDATE physical_pieces SET part_id = ? WHERE part_id = ?', to.id, from.id);
+    db.run('UPDATE build_components SET part_id = ? WHERE part_id = ?', to.id, from.id);
+    moved += pieces.length;
+    logEvent(db, {
+      action: 'catalog_merge',
+      entityType: 'part',
+      entityId: to.id,
+      summary: tc('Catálogo: «{0}» y «{1}» son la misma pieza (renombrada en el wiki). {2} pieza(s) física(s) y {3} build(s) pasan a «{1}».', from.name, to.name, pieces.length, builds),
+      pieces: pieces.map((p) => p.code),
+      before: { partId: from.id, uid: m.from_uid },
+      after: { partId: to.id, uid: m.to_uid },
+    });
+  }
+  return moved;
+}
+
+/** ¿Son la misma pieza (iguales o unidas por un renombrado del wiki)? */
+export function samePart(db: Db, a: number, b: number): boolean {
+  if (a === b) return true;
+  return !!db.get(
+    `SELECT 1 FROM part_merges m JOIN catalog_parts f ON f.uid = m.from_uid JOIN catalog_parts t ON t.uid = m.to_uid
+     WHERE (f.id = ? AND t.id = ?) OR (f.id = ? AND t.id = ?)`,
+    a, b, b, a,
+  );
+}
+
 let running = false;
 export const isSyncRunning = () => running;
 
@@ -195,6 +239,8 @@ export async function runSync(
         const res = await def.fetch({ fetch: opts.fetch, delayMs: opts.delayMs ?? 250, progress: opts.progress, signal: opts.signal });
         opts.progress?.(`${def.name}: comparando con el catálogo local…`);
         fillContentsByJpName(db, res, earlier);
+        recordPartMerges(db, res.merges);
+        applyPartMerges(db);
         earlier.push(res);
         const s = stageResult(db, syncId, def.key, res);
         for (const k of Object.keys(staged) as (keyof typeof staged)[]) staged[k] += s[k];
@@ -392,6 +438,7 @@ export function importSeed(db: Db, file: CatalogFile): { parts: number; beyblade
   const sid = sourceId(db, 'seed');
   return db.tx(() => {
     const out = { parts: 0, beyblades: 0, products: 0 };
+    recordPartMerges(db, file.mergedParts);
     for (const p of file.parts ?? []) {
       const d = diffRecord(db, 'part', p);
       if (d.localId && d.userModified) continue;
@@ -410,6 +457,7 @@ export function importSeed(db: Db, file: CatalogFile): { parts: number; beyblade
       applyRecord(db, 'product', p, sid);
       out.products++;
     }
+    applyPartMerges(db);
     db.insert(
       `INSERT INTO catalog_sync_history(trigger, status, finished_at, summary_json) VALUES ('seed','applied',?,?)`,
       nowIso(),
