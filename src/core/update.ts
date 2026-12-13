@@ -63,7 +63,7 @@ export async function checkForUpdate(fetch: FetchLike, repo: string, current: st
     exeSize: Number.isFinite(exe?.size) ? Number(exe.size) : null,
     exeDigest: typeof exe?.digest === 'string' && /^sha256:[0-9a-f]{64}$/i.test(exe.digest) ? exe.digest : null,
     zipUrl: safe(asset(ZIP_ASSET)),
-    notes: typeof j.body === 'string' ? j.body.slice(0, 2000) : null,
+    notes: typeof j.body === 'string' ? j.body.slice(0, 8000) : null,
     publishedAt: j.published_at ?? null,
   };
 }

@@ -4,6 +4,7 @@ import { call } from '../lib/api';
 import { fmtDate } from '../lib/format';
 import { Modal } from './ui';
 import { t as tr } from '../i18n';
+import { parseChangelog } from '../lib/changelog';
 
 type UpdateInfo = Awaited<ReturnType<typeof call<'app.checkUpdate'>>>;
 
@@ -13,10 +14,42 @@ export function downloadUpdate(u: UpdateInfo, portableFolder: boolean) {
   if (url) call('shell.openExternal', url).catch(() => {});
 }
 
+function Inline({ text }: { text: string }) {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.startsWith('**') && p.endsWith('**') ? <b key={i}>{p.slice(2, -2)}</b> : p.startsWith('`') && p.endsWith('`') ? <code key={i}>{p.slice(1, -1)}</code> : <React.Fragment key={i}>{p}</React.Fragment>,
+      )}
+    </>
+  );
+}
+
+export function Changelog({ notes }: { notes: string }) {
+  const blocks = parseChangelog(notes);
+  const out: React.ReactNode[] = [];
+  let list: React.ReactNode[] = [];
+  const flush = () => {
+    if (list.length) out.push(<ul key={'ul' + out.length}>{list}</ul>);
+    list = [];
+  };
+  blocks.forEach((b, i) => {
+    if (b.kind === 'li') return list.push(<li key={i}><Inline text={b.text} /></li>);
+    flush();
+    out.push(b.kind === 'h' ? <h4 key={i}><Inline text={b.text} /></h4> : <p key={i}><Inline text={b.text} /></p>);
+  });
+  flush();
+  return <div className="changelog">{out}</div>;
+}
+
+/** Versión que el usuario ha decidido saltarse: no se vuelve a avisar de ella (sí de las siguientes). */
+export const SKIP_KEY = 'bxv:skippedVersion';
+
 type Phase = { kind: 'idle' } | { kind: 'downloading'; done: number; total: number | null } | { kind: 'ready'; verified: boolean } | { kind: 'error'; message: string };
 
 export function UpdateBanner({ update, portableFolder, onClose }: { update: UpdateInfo; portableFolder: boolean; onClose: () => void }) {
-  const [notes, setNotes] = useState(false);
+  // Ventana típica de "Hay una nueva actualización" con el changelog, al detectarla.
+  const [notes, setNotes] = useState(!!update.notes);
   const [started, setStarted] = useState(false);
   // La versión portable .exe puede actualizarse sola; la versión carpeta, no.
   const [canInstall, setCanInstall] = useState(false);
@@ -88,16 +121,26 @@ export function UpdateBanner({ update, portableFolder, onClose }: { update: Upda
       </div>
       {notes && (
         <Modal
-          title={tr('Novedades de la v{0}', update.latest)}
+          title={tr('Nueva actualización detectada')}
+          size="sm"
           icon={<Sparkles size={18} color="var(--accent)" />}
           onClose={() => setNotes(false)}
           footer={
             <>
-              {update.pageUrl && (
-                <button className="btn" onClick={() => call('shell.openExternal', update.pageUrl!).catch(() => {})}>
-                  {tr('Ver en GitHub')}
-                </button>
-              )}
+              <button
+                className="btn ghost sm"
+                onClick={() => {
+                  localStorage.setItem(SKIP_KEY, update.latest ?? '');
+                  setNotes(false);
+                  onClose();
+                }}
+              >
+                {tr('Saltar esta versión')}
+              </button>
+              <span className="spacer" />
+              <button className="btn" onClick={() => setNotes(false)}>
+                {tr('Más tarde')}
+              </button>
               {phase.kind === 'idle' && (
                 <button className="btn primary" onClick={() => (primary(), setNotes(false))}>
                   <Download size={14} /> {canInstall ? tr('Actualizar ahora') : tr('Descargar')}
@@ -106,8 +149,13 @@ export function UpdateBanner({ update, portableFolder, onClose }: { update: Upda
             </>
           }
         >
-          {update.publishedAt && <div className="small muted" style={{ marginBottom: 8 }}>{tr('Publicada el {0}', fmtDate(update.publishedAt))}</div>}
-          <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{update.notes}</div>
+          <div className="update-versions">
+            <span className="muted">v{update.current}</span> → <b>v{update.latest}</b>
+            {update.publishedAt && <span className="small muted"> · {fmtDate(update.publishedAt)}</span>}
+          </div>
+          <div className="changelog-title">{tr('Novedades')}</div>
+          <Changelog notes={update.notes ?? ''} />
+          <div className="small muted" style={{ marginTop: 10 }}>{tr('Tu colección se conserva al actualizar.')}</div>
         </Modal>
       )}
     </>

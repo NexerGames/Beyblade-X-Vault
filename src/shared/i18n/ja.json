@@ -1268,5 +1268,9 @@
  "El enlace de donaciones todavía no está configurado.": "寄付リンクはまだ設定されていません。",
  "Hay una nueva versión disponible: v{0} (tienes la v{1}).": "新しいバージョンがあります：v{0}（現在 v{1}）。",
  "No tiene en cuenta el precio ni la disponibilidad en tiendas, que varían según el país.": "価格や店頭在庫は国によって異なるため考慮していません。",
- "Donación con tarjeta": "カードで寄付"
+ "Donación con tarjeta": "カードで寄付",
+ "Novedades": "新機能",
+ "Nueva actualización detectada": "新しいアップデートがあります",
+ "Saltar esta versión": "このバージョンをスキップ",
+ "Tu colección se conserva al actualizar.": "アップデートしてもコレクションはそのまま残ります。"
 }

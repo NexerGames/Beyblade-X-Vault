@@ -1268,5 +1268,9 @@
  "El enlace de donaciones todavía no está configurado.": "捐赠链接尚未配置。",
  "Hay una nueva versión disponible: v{0} (tienes la v{1}).": "有新版本可用：v{0}（当前版本 v{1}）。",
  "No tiene en cuenta el precio ni la disponibilidad en tiendas, que varían según el país.": "不考虑价格和店铺库存，这些因国家而异。",
- "Donación con tarjeta": "刷卡捐赠"
+ "Donación con tarjeta": "刷卡捐赠",
+ "Novedades": "更新内容",
+ "Nueva actualización detectada": "检测到新版本",
+ "Saltar esta versión": "跳过此版本",
+ "Tu colección se conserva al actualizar.": "更新后你的收藏会保留。"
 }

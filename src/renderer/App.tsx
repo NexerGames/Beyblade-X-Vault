@@ -23,7 +23,7 @@ import { useData } from './lib/hooks';
 import { ConfirmProvider, Spinner, ToastProvider, useToast } from './components/ui';
 import { CommandPalette } from './components/CommandPalette';
 import { LanguagePicker, LegalModal, SidebarFooter } from './components/Legal';
-import { UpdateBanner } from './components/UpdateBanner';
+import { SKIP_KEY, UpdateBanner } from './components/UpdateBanner';
 import { getLanguage, setLanguage, type Lang } from './i18n';
 import { Dashboard } from './pages/Dashboard';
 import { CollectionPage } from './pages/Collection';
@@ -213,7 +213,7 @@ function Shell() {
         <SidebarFooter version={info?.version ?? '1.0.0'} portable={!!info?.portable} />
       </nav>
       <main className="main">
-        {update?.newer && <UpdateBanner update={update} portableFolder={!!info?.portable} onClose={() => setUpdate(null)} />}
+        {update?.newer && update.latest !== localStorage.getItem(SKIP_KEY) && <UpdateBanner update={update} portableFolder={!!info?.portable} onClose={() => setUpdate(null)} />}
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/coleccion" element={<CollectionPage />} />

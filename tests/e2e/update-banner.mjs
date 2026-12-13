@@ -16,6 +16,7 @@ const win = await app.firstWindow();
 await win.waitForSelector('.sidebar');
 await win.evaluate(() => { localStorage.setItem('bxv:language', 'es'); localStorage.setItem('bxv:legalSeen', '1'); localStorage.removeItem('bxv:lastUpdateCheck'); location.reload(); });
 await win.waitForSelector('.update-banner', { timeout: 15000 });
+await win.locator('.modal-foot button:has-text("Más tarde")').click(); // la ventana de novedades se abre sola
 await win.waitForTimeout(800);
 await win.screenshot({ path: out + '/banner.png' });
 await win.locator('.update-banner button:has-text("Descargar")').click();

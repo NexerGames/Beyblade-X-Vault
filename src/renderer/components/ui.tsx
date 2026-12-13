@@ -8,7 +8,7 @@ import { t as tr } from '../i18n';
 
 // ------------------------------------------------------------------ Modal
 
-export function Modal(props: { title: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; size?: 'md' | 'lg' | 'xl'; icon?: React.ReactNode }) {
+export function Modal(props: { title: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl'; icon?: React.ReactNode }) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === 'Escape' && (e.stopPropagation(), props.onClose());
     window.addEventListener('keydown', h);

@@ -1268,5 +1268,9 @@
  "El enlace de donaciones todavía no está configurado.": "The donation link is not configured yet.",
  "Hay una nueva versión disponible: v{0} (tienes la v{1}).": "A new version is available: v{0} (you have v{1}).",
  "No tiene en cuenta el precio ni la disponibilidad en tiendas, que varían según el país.": "It doesn't consider price or store availability, which vary by country.",
- "Donación con tarjeta": "Card donation"
+ "Donación con tarjeta": "Card donation",
+ "Novedades": "What's new",
+ "Nueva actualización detectada": "New update available",
+ "Saltar esta versión": "Skip this version",
+ "Tu colección se conserva al actualizar.": "Your collection is kept when you update."
 }
