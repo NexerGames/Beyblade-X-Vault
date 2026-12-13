@@ -4,13 +4,10 @@
 
 **Descarga / Download:** `BeybladeXVault-Portable.exe` (no se instala, ábrelo y listo / no install needed).
 
-### Novedades / What's new
-- **Mejores compras / Best buys:** qué packs merecen más la pena según el meta de torneos, con tu precio, valor por precio y lista de deseos (♡ también desde cada pieza y producto).
-- **Compartir build como imagen / Share a build as an image** (PNG o portapapeles / PNG or clipboard).
-- **Actualización con un clic / One-click update** (comprobada con la huella SHA-256 de GitHub / verified with GitHub's SHA-256).
-- **Catálogo mejorado / Better catalog:** más fotos, contenido de sets y dual packs, piezas duplicadas unidas.
-- **Tier list:** sección «Sin tier · pocos datos» / "No tier · limited data" section.
-- Botón para apoyar el proyecto en Ko-fi / Support the project on Ko-fi.
-- Arreglado: los desplegables de pieza al crear una build ya no quedan tapados / Fixed: part pickers no longer hidden when creating a build.
+### Novedades v1.0.4 / What's new in v1.0.4
+- **Restaurar más inteligente / Smarter restore:** si al restaurar un Beyblade recuperas una pieza que estaba en otro, ese otro vuelve a llevar su propia pieza de fábrica si la tienes libre (si no, su ranura queda vacía y se avisa antes). · If restoring a Beyblade takes a part back from another one, that other Beyblade gets its own factory part back when it's free (otherwise the slot is left empty, and you're told beforehand).
+- **Atajos de teclado / Keyboard shortcuts:** en la ficha de un Beyblade, **D** desmonta y **R** restaura el montaje original. · On a Beyblade's page, **D** disassembles and **R** restores the original assembly.
+
+Gracias a la comunidad de r/BeybladeX por las ideas. · Thanks to r/BeybladeX for the ideas.
 
 *App no oficial hecha por fans · Unofficial fan-made app. © 2026 Nexer. Todos los derechos reservados / All rights reserved.*
