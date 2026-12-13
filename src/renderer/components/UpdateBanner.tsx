@@ -3,7 +3,7 @@ import { Download, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
 import { call } from '../lib/api';
 import { fmtDate } from '../lib/format';
 import { Modal } from './ui';
-import { t as tr } from '../i18n';
+import { getLanguage, t as tr } from '../i18n';
 import { parseChangelog } from '../lib/changelog';
 
 type UpdateInfo = Awaited<ReturnType<typeof call<'app.checkUpdate'>>>;
@@ -26,7 +26,7 @@ function Inline({ text }: { text: string }) {
 }
 
 export function Changelog({ notes }: { notes: string }) {
-  const blocks = parseChangelog(notes);
+  const blocks = parseChangelog(notes, getLanguage());
   const out: React.ReactNode[] = [];
   let list: React.ReactNode[] = [];
   const flush = () => {

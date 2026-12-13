@@ -4,10 +4,22 @@
 
 **Descarga / Download:** `BeybladeXVault-Portable.exe` (no se instala, ábrelo y listo / no install needed).
 
-### Novedades v1.0.4 / What's new in v1.0.4
-- **Restaurar más inteligente / Smarter restore:** si al restaurar un Beyblade recuperas una pieza que estaba en otro, ese otro vuelve a llevar su propia pieza de fábrica si la tienes libre (si no, su ranura queda vacía y se avisa antes). · If restoring a Beyblade takes a part back from another one, that other Beyblade gets its own factory part back when it's free (otherwise the slot is left empty, and you're told beforehand).
-- **Atajos de teclado / Keyboard shortcuts:** en la ficha de un Beyblade, **D** desmonta y **R** restaura el montaje original. · On a Beyblade's page, **D** disassembles and **R** restores the original assembly.
+<!-- lang:es -->
+### 🇪🇸 Novedades
+- **Aviso de actualización nuevo:** al abrir la app, si hay una versión nueva, sale una ventana con la lista de cambios en tu idioma. Puedes actualizar, dejarlo para más tarde o saltarte esa versión.
 
-Gracias a la comunidad de r/BeybladeX por las ideas. · Thanks to r/BeybladeX for the ideas.
+<!-- lang:en -->
+### 🇬🇧 What's new
+- **New update window:** when you open the app and a new version is out, a small window shows the list of changes in your language. You can update, leave it for later or skip that version.
+
+<!-- lang:ja -->
+### 🇯🇵 新機能
+- **新しいアップデート通知：** アプリを開いたときに新しいバージョンがあれば、変更内容をあなたの言語で表示する小さなウィンドウが出ます。今すぐ更新、あとで、またはこのバージョンをスキップを選べます。
+
+<!-- lang:zh -->
+### 🇨🇳 更新内容
+- **新的更新提示：** 打开应用时如果有新版本，会弹出一个小窗口，用你的语言显示更新内容。你可以立即更新、稍后再说或跳过此版本。
+
+<!-- /lang -->
 
 *App no oficial hecha por fans · Unofficial fan-made app. © 2026 Nexer. Todos los derechos reservados / All rights reserved.*
