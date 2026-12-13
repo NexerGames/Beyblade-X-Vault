@@ -433,6 +433,16 @@ a:hover {
   border-left: 1px solid var(--border);
 }
 
+.btn kbd.btn-kbd {
+  margin-left: 2px;
+  padding: 0 5px;
+  font-size: 10px;
+  opacity: 0.75;
+  background: transparent;
+  border-color: currentColor;
+  color: inherit;
+}
+
 kbd {
   font-family: var(--mono);
   font-size: 11px;

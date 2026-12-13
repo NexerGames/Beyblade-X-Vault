@@ -207,10 +207,48 @@ describe('Restaurar montaje original', () => {
     expect(() => restoreOriginal(db, w)).toThrow(/montadas en otros Beyblades/);
     expect(currentConfig(db, w).find((c) => c.slot === 'ratchet')!.partName).toBe('3-60');
     const before = pieceCount(db);
-    restoreOriginal(db, w, { takeFromOthers: true });
+    // El 3-60 de fábrica de Shark queda libre al restaurar Wizard, así que Shark lo recupera.
+    expect(r.refill?.beybladeName).toBe('SharkEdge 3-60LF');
+    expect(r.refill?.partName).toBe('3-60');
+    const res = restoreOriginal(db, w, { takeFromOthers: true });
     expect(getBeyblade(db, w).isOriginal).toBe(true);
-    expect(currentConfig(db, s).find((c) => c.slot === 'ratchet')).toBeUndefined();
+    expect(getBeyblade(db, s).isOriginal).toBe(true);
+    expect(res.refilled).toHaveLength(1);
     expect(pieceCount(db)).toBe(before);
+    assertInvariants(db);
+  });
+
+  it('el otro Beyblade recupera su pieza de fábrica si está libre', () => {
+    const db = memDb();
+    const w = registerWizard(db, registerPack).beybladeIds[0];
+    const s = registerShark(db, registerPack).beybladeIds[0];
+    // El Low Flat de Shark pasa a Wizard; el Ball de Wizard queda libre y Shark se queda sin bit.
+    const lf = currentConfig(db, s).find((c) => c.slot === 'bit')!.pieceId!;
+    applyConfiguration(db, w, { bit: lf }, { allowTakeFromOther: true });
+    const pv = previewRestore(db, s);
+    expect(pv.slots.find((x) => x.slot === 'bit')!.refill?.partName).toBe('Ball');
+    restoreOriginal(db, s, { takeFromOthers: true });
+    expect(getBeyblade(db, s).isOriginal).toBe(true);
+    expect(getBeyblade(db, w).isOriginal).toBe(true);
+    expect(listHistory(db, { beybladeId: w }).items.some((h: any) => /Pieza de fábrica devuelta/.test(h.summary))).toBe(true);
+    assertInvariants(db);
+  });
+
+  it('si la pieza de fábrica del otro está montada en un tercero o reservada, su ranura queda vacía', () => {
+    const db = memDb();
+    const w = registerWizard(db, registerPack).beybladeIds[0];
+    const s = registerShark(db, registerPack).beybladeIds[0];
+    const w2 = registerWizard(db, registerPack, 'WizardRod 2').beybladeIds[0];
+    const lf = currentConfig(db, s).find((c) => c.slot === 'bit')!.pieceId!;
+    const ball = currentConfig(db, w).find((c) => c.slot === 'bit')!.pieceId!;
+    applyConfiguration(db, w, { bit: lf }, { allowTakeFromOther: true });
+    applyConfiguration(db, w2, { bit: ball }); // el Ball de fábrica de Wizard está en otro Beyblade
+    const pv = previewRestore(db, s);
+    expect(pv.slots.find((x) => x.slot === 'bit')!.refill).toBeNull();
+    const res = restoreOriginal(db, s, { takeFromOthers: true });
+    expect(res.refilled).toHaveLength(0);
+    expect(currentConfig(db, w).find((c) => c.slot === 'bit')).toBeUndefined();
+    expect(currentConfig(db, w2).find((c) => c.slot === 'bit')!.pieceId).toBe(ball);
     assertInvariants(db);
   });
 

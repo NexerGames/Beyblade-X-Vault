@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowLeftRight, CheckCircle2, Lock, PackageOpen, Pencil, Plus, RotateCcw, Trash2, Wrench } from 'lucide-react';
 import { ApiError, call } from '../lib/api';
@@ -28,6 +28,23 @@ export function BeybladeDetail() {
   const onError = useErrorHandler();
   const toast = useToast();
   const confirm = useConfirm();
+  // Atajos de la ficha: D = desmontar, R = restaurar montaje original.
+  const hotkeys = useRef<{ d?: () => void; r?: () => void }>({});
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return;
+      const target = e.target as HTMLElement;
+      if (/INPUT|TEXTAREA|SELECT/.test(target?.tagName) || target?.isContentEditable) return;
+      if (document.querySelector('.overlay, .lightbox')) return;
+      const k = e.key.toLowerCase();
+      const run = k === 'd' ? hotkeys.current.d : k === 'r' ? hotkeys.current.r : undefined;
+      if (!run) return;
+      e.preventDefault();
+      run();
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, []);
 
   if (error) return <div className="page"><Alert kind="danger">{error}</Alert></div>;
   if (loading && !bey) return <div className="page"><Loading /></div>;
@@ -44,6 +61,12 @@ export function BeybladeDetail() {
     } catch (e) {
       onError(e);
     }
+  };
+
+  const canRestore = bey.hasOriginal && !bey.isOriginal;
+  hotkeys.current = {
+    d: bey.current.length ? disassemble : undefined,
+    r: canRestore ? () => setRestoring(true) : undefined,
   };
 
   const remove = async () => {
@@ -111,14 +134,14 @@ export function BeybladeDetail() {
             <TagInput value={bey.tags.map((t: any) => t.name)} suggestions={(tags ?? []).map((t: any) => t.name)} onChange={(v) => call('tags.set', 'beyblade', id, v).catch(onError)} />
           </div>
           <div className="row">
-            <button className="btn primary" disabled={!bey.hasOriginal || bey.isOriginal} onClick={() => setRestoring(true)} title={bey.isOriginal ? tr("Ya está como venía de fábrica") : ''}>
-              <RotateCcw size={15} /> {tr("Restaurar montaje original")}
+            <button className="btn primary" disabled={!canRestore} onClick={() => setRestoring(true)} title={bey.isOriginal ? tr("Ya está como venía de fábrica") : tr("Atajo: tecla R")}>
+              <RotateCcw size={15} /> {tr("Restaurar montaje original")} <kbd className="btn-kbd">R</kbd>
             </button>
             <button className="btn" onClick={() => setSwapping(true)}>
               <ArrowLeftRight size={15} /> {tr("Intercambiar con otro")}
             </button>
-            <button className="btn" onClick={disassemble} disabled={!bey.current.length}>
-              <PackageOpen size={15} /> {tr("Desmontar")}
+            <button className="btn" onClick={disassemble} disabled={!bey.current.length} title={tr("Atajo: tecla D")}>
+              <PackageOpen size={15} /> {tr("Desmontar")} <kbd className="btn-kbd">D</kbd>
             </button>
             <button className="btn" onClick={() => setEditing(true)}>
               <Pencil size={15} /> {tr("Editar datos")}
@@ -422,7 +445,7 @@ function RestoreModal({ beyId, name, onClose }: { beyId: number; name: string; o
     setBusy(true);
     try {
       const r = await call('assembly.restore', beyId, opts);
-      toast('ok', r.alreadyOriginal ? tr("Ya estaba como de fábrica") : tr("{0} restaurado al montaje original", name));
+      toast('ok', r.alreadyOriginal ? tr("Ya estaba como de fábrica") : tr("{0} restaurado al montaje original", name) + (r.refilled?.length ? ' · ' + r.refilled.map((x) => tr("{0} recuperó su {1}", x.beybladeName, x.partName)).join(' · ') : ''));
       onClose();
     } catch (e) {
       onError(e);
@@ -479,6 +502,14 @@ function RestoreModal({ beyId, name, onClose }: { beyId: number; name: string; o
                         <span className={`badge ${cls}`}>{txt}</span>
                         {s.beybladeName && <span className="small muted"> {tr("en")} {s.beybladeName}</span>}
                         {s.buildName && <span className="small muted"> {tr("· build “")}{s.buildName}”</span>}
+                        {s.status === 'mounted_elsewhere' &&
+                          (s.refill ? (
+                            <div className="small" style={{ color: 'var(--ok)' }}>
+                              {tr("{0} recuperará su {1} de fábrica", s.refill.beybladeName, s.refill.partName)} <span className="mono">[{s.refill.code}]</span>
+                            </div>
+                          ) : (
+                            <div className="small muted">{tr("Esa ranura de {0} quedará vacía (su pieza de fábrica no está libre)", s.beybladeName ?? '')}</div>
+                          ))}
                         {s.substitute && <div className="small">{tr("Sustituto disponible:")} <span className="mono">{s.substitute.code}</span> {tr("(misma pieza)")}</div>}
                       </td>
                     </tr>
@@ -492,7 +523,7 @@ function RestoreModal({ beyId, name, onClose }: { beyId: number; name: string; o
             <Alert kind="warn">
               <label className="check">
                 <input type="checkbox" checked={opts.takeFromOthers} onChange={(e) => setOpts({ ...opts, takeFromOthers: e.target.checked })} />
-                {tr("Tomar las piezas montadas en otros Beyblades (esas ranuras quedarán vacías)")}
+                {tr("Tomar las piezas montadas en otros Beyblades (recuperan su pieza de fábrica si está libre)")}
               </label>
             </Alert>
           )}

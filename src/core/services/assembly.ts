@@ -284,12 +284,40 @@ export interface RestoreSlotPreview {
   beybladeName?: string;
   buildName?: string;
   substitute?: { id: number; code: string } | null;
+  /** Si la pieza original está montada en otro Beyblade: la pieza de fábrica de ese otro Beyblade que volverá a su ranura (si está libre). */
+  refill?: RefillPreview | null;
+}
+
+export interface RefillPreview {
+  beybladeId: number;
+  beybladeName: string;
+  slot: Slot;
+  pieceId: number;
+  code: string;
+  partName: string;
 }
 
 export function previewRestore(db: Db, beyId: number) {
   const orig = latestOriginal(db, beyId);
   if (!orig) throw new VaultError('no_original', tc("Este Beyblade no tiene un montaje original registrado"));
   const cur = currentConfig(db, beyId);
+  const origSlotSet = new Set(orig.components.map((c) => c.slot));
+  // Piezas que este Beyblade soltará al restaurarse (quedarán libres).
+  const willFree = new Set(cur.filter((c) => !origSlotSet.has(c.slot) || orig.components.find((o) => o.slot === c.slot)?.pieceId !== c.pieceId).map((c) => c.pieceId));
+  const refillUsed = new Set<number>();
+  /** Pieza de fábrica del otro Beyblade para la ranura que se le quedará vacía, sólo si está libre. */
+  const findRefill = (otherId: number, otherName: string, slot: Slot): RefillPreview | null => {
+    const other = latestOriginal(db, otherId);
+    const comp = other?.components.find((c) => c.slot === slot);
+    if (!comp?.pieceId || refillUsed.has(comp.pieceId)) return null;
+    const p = db.get<any>('SELECT pp.id, pp.code, pp.status, p.name FROM physical_pieces pp JOIN catalog_parts p ON p.id = pp.part_id WHERE pp.id = ?', comp.pieceId);
+    if (!p || (p.status !== 'owned' && p.status !== 'damaged')) return null;
+    if (db.get('SELECT 1 FROM reservations WHERE piece_id = ?', p.id)) return null;
+    const m = db.get<any>('SELECT beyblade_id FROM current_configurations WHERE piece_id = ?', p.id);
+    if (m && !(m.beyblade_id === beyId && willFree.has(p.id))) return null;
+    refillUsed.add(p.id);
+    return { beybladeId: otherId, beybladeName: otherName, slot, pieceId: p.id, code: p.code, partName: p.name };
+  };
   const slots: RestoreSlotPreview[] = [];
   for (const o of orig.components) {
     const base = { slot: o.slot, partId: o.partId, partName: o.partName, originalPieceId: o.pieceId, originalCode: o.code };
@@ -311,11 +339,11 @@ export function previewRestore(db: Db, beyId: number) {
       continue;
     }
     const piece = db.get<any>('SELECT status FROM physical_pieces WHERE id = ?', o.pieceId);
-    const mount = db.get<any>('SELECT cc.beyblade_id, b.name FROM current_configurations cc JOIN collection_beyblades b ON b.id = cc.beyblade_id WHERE cc.piece_id = ?', o.pieceId);
+    const mount = db.get<any>('SELECT cc.beyblade_id, cc.slot, b.name FROM current_configurations cc JOIN collection_beyblades b ON b.id = cc.beyblade_id WHERE cc.piece_id = ?', o.pieceId);
     const res = db.get<any>('SELECT b.name FROM reservations rv JOIN builds b ON b.id = rv.build_id WHERE rv.piece_id = ?', o.pieceId);
     if (!piece || piece.status === 'sold' || piece.status === 'lost') slots.push({ ...base, status: 'unavailable', substitute: findSubstitute() });
     else if (mount && mount.beyblade_id === beyId && cur.find((c) => c.slot === o.slot)?.pieceId === o.pieceId) slots.push({ ...base, status: 'in_place' });
-    else if (mount && mount.beyblade_id !== beyId) slots.push({ ...base, status: 'mounted_elsewhere', beybladeName: mount.name, buildName: res?.name });
+    else if (mount && mount.beyblade_id !== beyId) slots.push({ ...base, status: 'mounted_elsewhere', beybladeName: mount.name, buildName: res?.name, refill: findRefill(mount.beyblade_id, mount.name, mount.slot) });
     else if (res) slots.push({ ...base, status: 'reserved', buildName: res.name });
     else slots.push({ ...base, status: piece.status === 'damaged' ? 'damaged' : 'free' });
   }
@@ -345,7 +373,7 @@ export interface RestoreOptions {
 export function restoreOriginal(db: Db, beyId: number, opts: RestoreOptions = {}) {
   return db.tx(() => {
     const pv = previewRestore(db, beyId);
-    if (pv.alreadyOriginal) return { changed: [] as Slot[], alreadyOriginal: true };
+    if (pv.alreadyOriginal) return { changed: [] as Slot[], alreadyOriginal: true, refilled: [] as RefillPreview[] };
     if (pv.needsTakeFromOthers && !opts.takeFromOthers) {
       const list = pv.slots.filter((s) => s.status === 'mounted_elsewhere').map((s) => `${s.originalCode} (${s.partName}) en ${s.beybladeName}`);
       throw new VaultError('needs_confirmation', tc("Algunas piezas originales están montadas en otros Beyblades: {0}.", list.join(', ')), pv);
@@ -374,6 +402,16 @@ export function restoreOriginal(db: Db, beyId: number, opts: RestoreOptions = {}
       action: 'factory_restored',
       summaryPrefix: 'Restauración del montaje original de fábrica',
     });
-    return { changed: res.changed, alreadyOriginal: false };
+    // Los Beyblades a los que se les ha quitado una pieza recuperan su propia pieza de fábrica, si está libre.
+    const refilled: RefillPreview[] = [];
+    for (const s of pv.slots) {
+      const r = s.refill;
+      if (!r) continue;
+      if (currentConfig(db, r.beybladeId).some((c) => c.slot === r.slot)) continue;
+      if (db.get('SELECT 1 FROM current_configurations WHERE piece_id = ?', r.pieceId)) continue;
+      applyConfiguration(db, r.beybladeId, { [r.slot]: r.pieceId }, { summaryPrefix: 'Pieza de fábrica devuelta' });
+      refilled.push(r);
+    }
+    return { changed: res.changed, alreadyOriginal: false, refilled };
   });
 }

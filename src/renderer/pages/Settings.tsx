@@ -240,6 +240,8 @@ export function SettingsPage() {
                 [tr("Ctrl B"), tr("Nueva build")],
                 [tr("Ctrl 1 … 9"), tr("Ir a cada sección")],
                 [tr("Ctrl ,"), tr("Ajustes")],
+                [tr("D"), tr("Desmontar (en la ficha de un Beyblade)")],
+                [tr("R"), tr("Restaurar montaje original (en la ficha de un Beyblade)")],
                 [tr("Esc"), tr("Cerrar ventanas")],
                 [tr("↑ ↓ Enter"), tr("Navegar en buscadores y selectores")],
               ].map(([k, v]) => (
