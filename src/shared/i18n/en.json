@@ -1272,5 +1272,20 @@
  "Novedades": "What's new",
  "Nueva actualización detectada": "New update available",
  "Saltar esta versión": "Skip this version",
- "Tu colección se conserva al actualizar.": "Your collection is kept when you update."
+ "Tu colección se conserva al actualizar.": "Your collection is kept when you update.",
+ "Archivo para el móvil creado ({0}). Pásatelo al teléfono y ábrelo con el navegador.": "Phone file created ({0}). Send it to your phone and open it in the browser.",
+ "Buscar…": "Search…",
+ "Crea un único archivo con tu colección, tus piezas, tus builds y tu lista de deseos, adaptado a la pantalla del móvil. Pásatelo por WhatsApp, Telegram, correo o la nube y ábrelo con el navegador del teléfono: funciona sin internet y sin instalar nada. Es sólo de consulta; si cambias algo en el PC, vuelve a exportarlo.": "Creates a single file with your collection, parts, builds and wishlist, made for phone screens. Send it via WhatsApp, Telegram, email or the cloud and open it in your phone's browser: it works offline and needs no install. It's view-only; if you change something on the PC, export it again.",
+ "De fábrica": "Factory",
+ "De fábrica venía:": "Factory setup:",
+ "Deseos": "Wishlist",
+ "Exportado el {0} desde Beyblade X Vault {1}. Sólo lectura: para cambiar algo, hazlo en el PC y vuelve a exportar.": "Exported on {0} from Beyblade X Vault {1}. View-only: to change something, do it on the PC and export again.",
+ "Exportar para el móvil": "Export for phone",
+ "Llevar al móvil": "Take it on your phone",
+ "Montada en:": "Mounted on:",
+ "Nada por aquí todavía.": "Nothing here yet.",
+ "Sin resultados.": "No results.",
+ "V {0} · D {1} · E {2}": "W {0} · L {1} · D {2}",
+ "dañadas": "damaged",
+ "en total": "in total"
 }

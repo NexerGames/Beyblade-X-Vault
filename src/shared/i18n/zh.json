@@ -1272,5 +1272,20 @@
  "Novedades": "更新内容",
  "Nueva actualización detectada": "检测到新版本",
  "Saltar esta versión": "跳过此版本",
- "Tu colección se conserva al actualizar.": "更新后你的收藏会保留。"
+ "Tu colección se conserva al actualizar.": "更新后你的收藏会保留。",
+ "Archivo para el móvil creado ({0}). Pásatelo al teléfono y ábrelo con el navegador.": "已创建手机文件（{0}）。发送到手机后用浏览器打开。",
+ "Buscar…": "搜索…",
+ "Crea un único archivo con tu colección, tus piezas, tus builds y tu lista de deseos, adaptado a la pantalla del móvil. Pásatelo por WhatsApp, Telegram, correo o la nube y ábrelo con el navegador del teléfono: funciona sin internet y sin instalar nada. Es sólo de consulta; si cambias algo en el PC, vuelve a exportarlo.": "将你的收藏、零件、配置和心愿单生成一个适配手机屏幕的文件。通过 WhatsApp、Telegram、邮件或云盘发送到手机，用手机浏览器打开即可：无需联网，无需安装。仅供查看；在电脑上修改后请重新导出。",
+ "De fábrica": "出厂配置",
+ "De fábrica venía:": "出厂配置：",
+ "Deseos": "心愿单",
+ "Exportado el {0} desde Beyblade X Vault {1}. Sólo lectura: para cambiar algo, hazlo en el PC y vuelve a exportar.": "于 {0} 从 Beyblade X Vault {1} 导出。仅供查看：如需修改，请在电脑上操作后重新导出。",
+ "Exportar para el móvil": "导出到手机",
+ "Llevar al móvil": "在手机上查看",
+ "Montada en:": "装在：",
+ "Nada por aquí todavía.": "这里还没有内容。",
+ "Sin resultados.": "没有结果。",
+ "V {0} · D {1} · E {2}": "胜 {0} · 负 {1} · 平 {2}",
+ "dañadas": "损坏",
+ "en total": "共计"
 }

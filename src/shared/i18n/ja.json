@@ -1272,5 +1272,20 @@
  "Novedades": "新機能",
  "Nueva actualización detectada": "新しいアップデートがあります",
  "Saltar esta versión": "このバージョンをスキップ",
- "Tu colección se conserva al actualizar.": "アップデートしてもコレクションはそのまま残ります。"
+ "Tu colección se conserva al actualizar.": "アップデートしてもコレクションはそのまま残ります。",
+ "Archivo para el móvil creado ({0}). Pásatelo al teléfono y ábrelo con el navegador.": "スマホ用ファイルを作成しました（{0}）。スマホに送ってブラウザで開いてください。",
+ "Buscar…": "検索…",
+ "Crea un único archivo con tu colección, tus piezas, tus builds y tu lista de deseos, adaptado a la pantalla del móvil. Pásatelo por WhatsApp, Telegram, correo o la nube y ábrelo con el navegador del teléfono: funciona sin internet y sin instalar nada. Es sólo de consulta; si cambias algo en el PC, vuelve a exportarlo.": "コレクション、パーツ、ビルド、欲しいものリストをスマホ画面向けの1つのファイルにまとめます。WhatsApp、Telegram、メール、クラウドなどで送り、スマホのブラウザで開いてください。オフラインでも使え、インストールは不要です。閲覧専用なので、PCで変更したら再度エクスポートしてください。",
+ "De fábrica": "出荷時のまま",
+ "De fábrica venía:": "出荷時の構成：",
+ "Deseos": "欲しいもの",
+ "Exportado el {0} desde Beyblade X Vault {1}. Sólo lectura: para cambiar algo, hazlo en el PC y vuelve a exportar.": "{0} に Beyblade X Vault {1} からエクスポート。閲覧専用です。変更はPCで行い、再度エクスポートしてください。",
+ "Exportar para el móvil": "スマホ用にエクスポート",
+ "Llevar al móvil": "スマホで持ち歩く",
+ "Montada en:": "装着先：",
+ "Nada por aquí todavía.": "まだ何もありません。",
+ "Sin resultados.": "結果がありません。",
+ "V {0} · D {1} · E {2}": "勝 {0} · 負 {1} · 分 {2}",
+ "dañadas": "破損",
+ "en total": "合計"
 }

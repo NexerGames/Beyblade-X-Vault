@@ -15,6 +15,7 @@ import * as assembly from './services/assembly';
 import * as builds from './services/builds';
 import * as misc from './services/misc';
 import * as backup from './services/backup';
+import { exportPocket } from './services/pocket';
 import { listHistory, logEvent, type HistoryFilter } from './services/history';
 import * as engine from './sync/engine';
 import { csvToCatalog, exportCatalog, validateCatalogFile } from './catalog/catalogFile';
@@ -345,6 +346,8 @@ export function createApi(app: VaultApp) {
     'backup.delete': (file: string) => backup.deleteBackup(db(), file),
     'backup.integrity': () => db().integrityCheck(),
     'data.exportJson': (file: string, includeImages: boolean) => backup.exportJson(db(), file, { includeImages }),
+    /** Versión de bolsillo: HTML de sólo lectura para el móvil. */
+    'data.exportPocket': (file: string) => exportPocket(db(), file, app.deps.appVersion ?? '1.0.0'),
     'data.importJson': (file: string) => app.importFullExport(file),
     'data.exportCsv': (kind: string, file: string) => {
       fs.writeFileSync(file, backup.exportCsv(db(), kind), 'utf8');

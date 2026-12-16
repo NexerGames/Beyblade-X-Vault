@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Database, Download, FolderOpen, HardDriveDownload, Info, Keyboard, Moon, RotateCcw, ShieldCheck, Sun, Trash2, Upload , Languages } from 'lucide-react';
+import { Database, Download, FolderOpen, HardDriveDownload, Info, Keyboard, Moon, RotateCcw, ShieldCheck, Sun, Trash2, Upload , Languages, Smartphone } from 'lucide-react';
 import { call } from '../lib/api';
 import { useData } from '../lib/hooks';
 import { fmtBytes, fmtDateTime } from '../lib/format';
@@ -71,6 +71,16 @@ export function SettingsPage() {
     await doBusy('export', async () => {
       const r = await call('data.exportJson', file, withImages);
       toast('ok', tr("Exportación completa creada ({0})", fmtBytes(r.bytes)));
+    });
+  };
+
+  const exportPocket = async () => {
+    const file = await call('dialog.save', { defaultPath: 'beyblade-x-vault-movil.html', filters: [{ name: 'HTML', extensions: ['html'] }] });
+    if (!file) return;
+    await doBusy('pocket', async () => {
+      const r = await call('data.exportPocket', file);
+      toast('ok', tr("Archivo para el móvil creado ({0}). Pásatelo al teléfono y ábrelo con el navegador.", fmtBytes(r.bytes)));
+      call('shell.showItem', r.file).catch(() => {});
     });
   };
 
@@ -387,6 +397,22 @@ export function SettingsPage() {
                 </Alert>
               </div>
             )}
+          </div>
+
+          <div className="panel">
+            <div className="panel-head">
+              <h3>{tr("Llevar al móvil")}</h3>
+            </div>
+            <div className="stack">
+              <div className="small muted">
+                {tr("Crea un único archivo con tu colección, tus piezas, tus builds y tu lista de deseos, adaptado a la pantalla del móvil. Pásatelo por WhatsApp, Telegram, correo o la nube y ábrelo con el navegador del teléfono: funciona sin internet y sin instalar nada. Es sólo de consulta; si cambias algo en el PC, vuelve a exportarlo.")}
+              </div>
+              <div className="row">
+                <button className="btn primary" disabled={!!busy} onClick={exportPocket}>
+                  <Smartphone size={14} /> {tr("Exportar para el móvil")}
+                </button>
+              </div>
+            </div>
           </div>
 
           <div className="panel">
