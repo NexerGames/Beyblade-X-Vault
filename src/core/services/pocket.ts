@@ -1,6 +1,6 @@
 /**
  * "Versión de bolsillo": un único archivo HTML, sólo de consulta, para llevar la colección en el móvil.
- * Funciona sin conexión (las fotos del catálogo se cargan de internet sólo si hay conexión).
+ * Funciona sin conexión y sin scripts (las fotos del catálogo se cargan de internet sólo si hay conexión).
  * No ejecuta nada de la aplicación ni envía datos a ningún sitio.
  */
 import fs from 'node:fs';
@@ -86,18 +86,21 @@ export function pocketData(db: Db, appVersion: string) {
   return { appVersion, exportedAt: new Date().toISOString(), lang: getCoreLanguage(), beyblades, pieces, builds, wishlist };
 }
 
-/** Escapa texto para HTML (sólo se usa en las partes fijas; los datos se pintan con textContent). */
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+/** Escapa texto para HTML. Todos los datos del usuario pasan por aquí. */
+const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+/** Texto normalizado para la búsqueda (minúsculas, sin acentos). */
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const fmt = (s: string, ...a: unknown[]) => s.replace(/\{(\d+)\}/g, (_m, i) => String(a[Number(i)] ?? ''));
 
+/**
+ * Todo el contenido va ya escrito en el HTML, así que se ve aunque el visor no ejecute scripts
+ * (vista previa del iPhone, visores de WhatsApp/Telegram...). El script sólo añade pestañas y buscador.
+ */
 export function pocketHtml(db: Db, appVersion: string): string {
   const data = pocketData(db, appVersion);
-  const t = {
+  const T = {
     title: tc("Mi colección"),
     search: tc("Buscar…"),
-    beyblades: tc("Beyblades"),
-    pieces: tc("Piezas"),
-    builds: tc("Builds"),
-    wishlist: tc("Deseos"),
     factory: tc("De fábrica"),
     modified: tc("Modificado"),
     factoryWas: tc("De fábrica venía:"),
@@ -106,37 +109,108 @@ export function pocketHtml(db: Db, appVersion: string): string {
     damaged: tc("dañadas"),
     mountedIn: tc("Montada en:"),
     missing: tc("Te falta:"),
-    record: tc("V {0} · D {1} · E {2}"),
     empty: tc("Nada por aquí todavía."),
     noResults: tc("Sin resultados."),
-    exported: tc("Exportado el {0} desde Beyblade X Vault {1}. Sólo lectura: para cambiar algo, hazlo en el PC y vuelve a exportar."),
-    families: { blade: tc("Blades"), ratchet: tc("Ratchets"), bit: tc("Bits"), other: tc("Otras") },
+    families: { blade: tc("Blades"), ratchet: tc("Ratchets"), bit: tc("Bits"), other: tc("Otras") } as Record<string, string>,
   };
-  // JSON seguro dentro de <script type="application/json">: sin "<" literal (se lee con JSON.parse, no como código).
-  const json = JSON.stringify({ data, t }).replace(/</g, "\\u003c");
+
+  const thumb = (src: Img, name: string) =>
+    `<div class="img">${src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-i="${esc((name || '?').charAt(0))}">` : esc((name || '?').charAt(0))}</div>`;
+  const card = (q: string, inner: string, img?: string) => `<div class="card" data-q="${esc(norm(q))}">${img ?? ''}<div class="body">${inner}</div></div>`;
+  const nameLine = (name: string, fav?: boolean) => `<div class="name${fav ? ' fav' : ''}">${esc(name)}</div>`;
+  const partsList = (parts: { slot: string; name: string }[]) => `<dl class="parts">${parts.map((p) => `<dt>${esc(p.slot)}</dt><dd>${esc(p.name)}</dd>`).join('')}</dl>`;
+
+  const beyblades = data.beyblades.map((x) =>
+    card(
+      [x.name, x.pack, ...x.parts.map((p) => p.name)].join(' '),
+      nameLine(x.name, x.fav) +
+        (x.pack ? `<div class="sub">${esc(x.pack)}</div>` : '') +
+        (x.hasOriginal ? `<span class="badge ${x.original ? 'ok' : 'warn'}">${esc(x.original ? T.factory : T.modified)}</span>` : '') +
+        (x.parts.length ? partsList(x.parts) : '') +
+        (x.factory?.length ? `<div class="was">${esc(T.factoryWas)} <b>${esc(x.factory.map((p) => p.name).join(' / '))}</b></div>` : ''),
+      thumb(x.img, x.name),
+    ),
+  );
+
+  const pieces: string[] = [];
+  let family = '';
+  for (const x of data.pieces) {
+    if (x.family !== family) {
+      family = x.family;
+      pieces.push(`<div class="group">${esc(T.families[family] ?? family)}</div>`);
+    }
+    pieces.push(
+      card(
+        [x.name, x.kind, ...x.mounted].join(' '),
+        nameLine(x.name) +
+          `<div class="sub">${esc(x.kind)}</div>` +
+          (x.mounted.length ? `<div class="sub">${esc(T.mountedIn)} ${esc(x.mounted.join(', '))}</div>` : '') +
+          (x.damaged ? `<span class="badge warn">${x.damaged} ${esc(T.damaged)}</span>` : ''),
+        thumb(x.img, x.name),
+      ).replace(/<\/div><\/div>$/, `</div><div class="count" title="${x.total} ${esc(T.total)}"><b>×${x.total}</b><span${x.free ? ' class="ok"' : ''}>${x.free} ${esc(T.free)}</span></div></div>`),
+    );
+  }
+
+  const builds = data.builds.map((x) =>
+    card(
+      [x.name, x.config, x.strategy].join(' '),
+      nameLine(x.name, x.fav) +
+        `<div class="sub">${esc(x.config)}</div>` +
+        `<span class="badge">${esc(x.strategy)}</span>` +
+        (x.wins + x.losses + x.draws ? `<span class="badge ok">${esc(fmt(tc("V {0} · D {1} · E {2}"), x.wins, x.losses, x.draws))}</span>` : '') +
+        (x.missing.length ? `<div class="was">${esc(T.missing)} ${esc(x.missing.join(', '))}</div>` : ''),
+    ),
+  );
+
+  const wishlist = data.wishlist.map((x) =>
+    card(
+      [x.name, x.code, x.type].join(' '),
+      nameLine(x.name) + `<div class="sub">${esc([x.code, x.type].filter(Boolean).join(' · '))}</div>` + (x.price ? `<span class="badge">${esc(x.price)}</span>` : ''),
+      thumb(x.img, x.name),
+    ),
+  );
+
+  const sections: [string, string, number, string[]][] = [
+    ['beyblades', tc("Beyblades"), data.beyblades.length, beyblades],
+    ['pieces', tc("Piezas"), data.pieces.length, pieces],
+    ['builds', tc("Builds"), data.builds.length, builds],
+    ['wishlist', tc("Deseos"), data.wishlist.length, wishlist],
+  ];
+  let when = data.exportedAt.slice(0, 16).replace('T', ' ');
+  try {
+    when = new Date(data.exportedAt).toLocaleString(data.lang);
+  } catch {
+    /* sin ICU completo: fecha ISO */
+  }
+  const footer = fmt(tc("Exportado el {0} desde Beyblade X Vault {1}. Sólo lectura: para cambiar algo, hazlo en el PC y vuelve a exportar."), when, 'v' + data.appVersion);
+
   return `<!DOCTYPE html>
 <html lang="${esc(data.lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#14161c">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1115">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>${esc(t.title)} · Beyblade X Vault</title>
+<title>${esc(T.title)} · Beyblade X Vault</title>
 <style>
-:root{--bg:#f4f5f8;--card:#fff;--fg:#15171c;--muted:#6b7180;--line:#e3e5eb;--accent:#3b6cf6;--ok:#1f9d55;--warn:#c27c0e;--chip:#eef0f5}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#191c23;--fg:#eceef3;--muted:#9097a6;--line:#2a2e38;--accent:#7a9cff;--ok:#4cc985;--warn:#f0b44c;--chip:#232733}}
+:root{--bg:#0f1115;--card:#191c23;--fg:#eceef3;--muted:#9097a6;--line:#2a2e38;--accent:#7a9cff;--ok:#4cc985;--warn:#f0b44c;--chip:#232733;color-scheme:dark}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans CJK JP","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent}
-.wrap{max-width:640px;margin:0 auto;padding:0 max(12px,env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 8px}
-h1{font-size:20px;margin:0 0 8px;display:flex;align-items:baseline;gap:8px}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(12px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.js .wrap{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{padding:calc(10px + env(safe-area-inset-top)) 0 8px}
+.js header{position:sticky;top:0;z-index:5;background:var(--bg)}
+h1{font-size:20px;margin:0;display:flex;align-items:baseline;gap:8px}
 h1 small{font-size:13px;color:var(--muted);font-weight:500}
-input[type=search]{width:100%;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);outline:none;-webkit-appearance:none;appearance:none}
+h2{font-size:17px;margin:22px 2px 8px;display:flex;align-items:baseline;gap:8px}
+h2 small{font-size:13px;color:var(--muted);font-weight:500}
+input[type=search]{display:none;width:100%;margin-top:8px;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);outline:none;-webkit-appearance:none;appearance:none}
+.js input[type=search]{display:block}
 input[type=search]:focus{border-color:var(--accent)}
-.list{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.list{display:flex;flex-direction:column;gap:8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;gap:10px;align-items:flex-start;min-width:0}
 .img{flex:0 0 56px;width:56px;height:56px;border-radius:10px;background:var(--chip);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;font-size:18px}
 .img img{width:100%;height:100%;object-fit:contain}
@@ -145,73 +219,69 @@ input[type=search]:focus{border-color:var(--accent)}
 .sub{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .badge{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;margin:4px 4px 0 0;background:var(--chip);color:var(--muted)}
 .badge.ok{color:var(--ok)}.badge.warn{color:var(--warn)}
-.parts{margin:6px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px}
+.parts{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px}
 .parts dt{color:var(--muted);font-size:12.5px;padding-top:1px}
 .parts dd{margin:0;overflow-wrap:anywhere}
 .was{margin-top:6px;font-size:13px;color:var(--muted)}
 .was b{color:var(--fg);font-weight:600}
 .count{font-variant-numeric:tabular-nums;text-align:right;flex:0 0 auto;max-width:84px;font-size:12.5px;color:var(--muted)}
-.count .ok{color:var(--ok);font-weight:600}
 .count b{display:block;font-size:20px;color:var(--fg)}
-.group{margin:14px 2px 2px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-.empty{color:var(--muted);text-align:center;padding:40px 10px}
+.count .ok{color:var(--ok);font-weight:600}
+.group{margin:12px 2px 0;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:30px 10px}
 .fav::after{content:" ★";color:var(--warn)}
 footer{color:var(--muted);font-size:12px;text-align:center;padding:18px 8px 4px}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+nav{display:none}
+.js nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);justify-content:center;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 nav .in{display:flex;width:100%;max-width:640px}
 nav button{flex:1;min-height:56px;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
 nav button span{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
 nav button[aria-selected=true]{color:var(--accent)}
+.js h2,.js section:not(.on),.hide{display:none!important}
 @media (min-width:700px){body{font-size:16px}.img{flex-basis:64px;width:64px;height:64px}}
 </style>
+<script>
+document.documentElement.className='js';
+// Foto que no carga (sin conexión): se muestra la inicial.
+addEventListener('error',function(e){var i=e.target;if(i&&i.tagName==='IMG'&&i.parentNode){i.parentNode.textContent=i.getAttribute('data-i')||'?'}},true);
+</script>
 </head>
 <body>
 <div class="wrap">
-<header><h1>${esc(t.title)} <small id="count"></small></h1><input id="q" type="search" placeholder="${esc(t.search)}" autocomplete="off" enterkeyhint="search" aria-label="${esc(t.search)}"></header>
-<main id="list" class="list"></main>
-<footer id="foot"></footer>
+<header><h1>${esc(T.title)} <small id="count"></small></h1><input id="q" type="search" placeholder="${esc(T.search)}" autocomplete="off" enterkeyhint="search" aria-label="${esc(T.search)}"></header>
+<main>
+${sections
+  .map(
+    ([key, label, n, items]) =>
+      `<section id="s-${key}" data-tab="${key}" data-label="${esc(label)}" data-n="${n}">\n<h2>${esc(label)} <small>${n}</small></h2>\n<div class="list">\n${items.join('\n')}\n</div>\n<div class="empty"${n ? ' hidden' : ''}>${esc(T.empty)}</div>${n ? `<div class="empty nores" hidden>${esc(T.noResults)}</div>` : ''}\n</section>`,
+  )
+  .join('\n')}
+</main>
+<footer>${esc(footer)}</footer>
 </div>
 <nav><div class="in" id="tabs" role="tablist"></div></nav>
-<script type="application/json" id="vault-data">${json}</script>
 <script>
 (function(){
-var P=JSON.parse(document.getElementById('vault-data').textContent),D=P.data,T=P.t;
-var tabs=[['beyblades',D.beyblades],['pieces',D.pieces],['builds',D.builds],['wishlist',D.wishlist]];
-var cur='beyblades',q='';
-function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
-function fmt(s){var a=arguments;return s.replace(/\\{(\\d+)\\}/g,function(m,i){return a[+i+1]})}
+var secs=[].slice.call(document.querySelectorAll('section')),tb=document.getElementById('tabs'),qi=document.getElementById('q'),cur=secs[0];
 function norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')}
-function img(src,name){var d=el('div','img');if(src){var i=new Image();i.loading='lazy';i.alt='';i.referrerPolicy='no-referrer';i.onerror=function(){d.textContent=(name||'?').charAt(0)};i.src=src;d.appendChild(i)}else d.textContent=(name||'?').charAt(0);return d}
-function partsList(parts){var dl=el('dl','parts');parts.forEach(function(p){dl.appendChild(el('dt',null,p.slot));dl.appendChild(el('dd',null,p.name))});return dl}
-function card(src,name,fav){var c=el('div','card');c.appendChild(img(src,name));var b=el('div','body');var n=el('div','name'+(fav?' fav':''),name);b.appendChild(n);c.appendChild(b);return [c,b]}
-var render={
-beyblades:function(x){var r=card(x.img,x.name,x.fav),b=r[1];if(x.pack)b.appendChild(el('div','sub',x.pack));
- if(x.hasOriginal)b.appendChild(el('span','badge '+(x.original?'ok':'warn'),x.original?T.factory:T.modified));
- if(x.parts.length)b.appendChild(partsList(x.parts));
- if(x.factory&&x.factory.length){var w=el('div','was',T.factoryWas+' ');w.appendChild(el('b',null,x.factory.map(function(p){return p.name}).join(' / ')));b.appendChild(w)}
- return r[0]},
-pieces:function(x){var r=card(x.img,x.name),b=r[1];b.appendChild(el('div','sub',x.kind));
- if(x.mounted.length)b.appendChild(el('div','sub',T.mountedIn+' '+x.mounted.join(', ')));
- if(x.damaged)b.appendChild(el('span','badge warn',x.damaged+' '+T.damaged));
- var c=el('div','count');c.title=x.total+' '+T.total;c.appendChild(el('b',null,'×'+x.total));c.appendChild(el('span',x.free?'ok':null,x.free+' '+T.free));r[0].appendChild(c);return r[0]},
-builds:function(x){var r=card(null,x.name,x.fav),b=r[1];r[0].removeChild(r[0].firstChild);b.appendChild(el('div','sub',x.config));
- b.appendChild(el('span','badge',x.strategy));if(x.wins+x.losses+x.draws)b.appendChild(el('span','badge ok',fmt(T.record,x.wins,x.losses,x.draws)));
- if(x.missing.length)b.appendChild(el('div','was',T.missing+' '+x.missing.join(', ')));return r[0]},
-wishlist:function(x){var r=card(x.img,x.name),b=r[1];b.appendChild(el('div','sub',[x.code,x.type].filter(Boolean).join(' · ')));if(x.price)b.appendChild(el('span','badge',x.price));return r[0]}
-};
-function text(tab,x){if(tab==='beyblades')return [x.name,x.pack,x.parts.map(function(p){return p.name}).join(' ')].join(' ');if(tab==='pieces')return [x.name,x.kind,x.mounted.join(' ')].join(' ');if(tab==='builds')return [x.name,x.config,x.strategy].join(' ');return [x.name,x.code,x.type].join(' ')}
-function draw(){var list=document.getElementById('list');list.textContent='';var items=tabs.filter(function(t){return t[0]===cur})[0][1];var nq=norm(q.trim());
- var shown=items.filter(function(x){return !nq||norm(text(cur,x)).indexOf(nq)>=0});
- document.getElementById('count').textContent=nq?shown.length+' / '+items.length:String(items.length);
- if(!shown.length){list.appendChild(el('div','empty',items.length?T.noResults:T.empty));return}
- var fam=null;shown.forEach(function(x){if(cur==='pieces'&&x.family!==fam){fam=x.family;list.appendChild(el('div','group',T.families[fam]||fam))}list.appendChild(render[cur](x))})}
-var tb=document.getElementById('tabs');
-tabs.forEach(function(t){var b=el('button');b.type='button';b.setAttribute('role','tab');b.appendChild(el('span',null,String(t[1].length)));b.appendChild(document.createTextNode(T[t[0]]));
- b.onclick=function(){cur=t[0];sel();draw();window.scrollTo(0,0)};b.dataset.tab=t[0];tb.appendChild(b)});
-function sel(){[].forEach.call(tb.children,function(b){b.setAttribute('aria-selected',String(b.dataset.tab===cur))})}
-document.getElementById('q').addEventListener('input',function(e){q=e.target.value;draw()});
-var d=new Date(D.exportedAt);document.getElementById('foot').textContent=fmt(T.exported,d.toLocaleString(D.lang),'v'+D.appVersion);
-sel();draw();
+function draw(){
+ var q=norm(qi.value.trim());
+ secs.forEach(function(s){s.className=s===cur?'on':''});
+ [].forEach.call(tb.children,function(b){b.setAttribute('aria-selected',String(b.getAttribute('data-tab')===cur.getAttribute('data-tab')))});
+ var list=cur.querySelector('.list'),shown=0,lastGroup=null,groupHas=false;
+ [].forEach.call(list.children,function(el){
+  if(el.className==='group'||el.className==='group hide'){if(lastGroup)lastGroup.className=groupHas?'group':'group hide';lastGroup=el;groupHas=false;return}
+  var ok=!q||el.getAttribute('data-q').indexOf(q)>=0;el.className=ok?'card':'card hide';if(ok){shown++;groupHas=true}
+ });
+ if(lastGroup)lastGroup.className=groupHas?'group':'group hide';
+ var n=+cur.getAttribute('data-n'),nr=cur.querySelector('.nores');if(nr)nr.hidden=!(n&&!shown);
+ document.getElementById('count').textContent=q?shown+' / '+n:String(n);
+}
+secs.forEach(function(s){var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.setAttribute('data-tab',s.getAttribute('data-tab'));
+ var c=document.createElement('span');c.textContent=s.getAttribute('data-n');b.appendChild(c);b.appendChild(document.createTextNode(s.getAttribute('data-label')));
+ b.onclick=function(){cur=s;draw();scrollTo(0,0)};tb.appendChild(b)});
+qi.addEventListener('input',draw);
+draw();
 })();
 </script>
 </body>

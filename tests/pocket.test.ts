@@ -23,19 +23,26 @@ describe('Versión de bolsillo (móvil)', () => {
     expect(partId(db, 'bit:ball')).toBeTruthy();
   });
 
-  it('genera un HTML autónomo, adaptado al móvil y sin inyección de datos', () => {
+  it('genera un HTML autónomo, oscuro, legible sin scripts y sin inyección de datos', () => {
     const db = memDb();
-    registerWizard(db, registerPack, '</script><img src=x onerror=alert(1)>');
+    const evil = '</script><img src=x onerror=alert(1)>';
+    registerWizard(db, registerPack, evil);
     const html = pocketHtml(db, '1.0.0');
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
     expect(html).toContain('name="viewport"');
     expect(html).toContain('safe-area-inset-bottom');
+    expect(html).toContain('<meta name="color-scheme" content="dark">');
+    expect(html).not.toContain('prefers-color-scheme');
     expect(html).toContain("default-src 'none'");
-    // El nombre malicioso sólo aparece escapado dentro del JSON, nunca como etiqueta.
-    expect(html).not.toContain('</script><img');
+    // El contenido ya está escrito en el HTML (se ve sin JavaScript, p. ej. en la vista previa del iPhone).
+    const noScripts = html.replace(/<script[\s\S]*?<\/script>/g, '');
+    expect(noScripts).toContain('WizardRod');
+    expect(noScripts).toContain('5-70');
+    expect(noScripts.match(/class="card"/g)!.length).toBeGreaterThanOrEqual(4);
+    // El nombre malicioso sólo aparece escapado, nunca como etiqueta.
+    expect(html).toContain('&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt;');
+    expect(html).not.toContain('<img src=x');
     expect(html.match(/<\/script>/g)).toHaveLength(2);
     expect(html).not.toMatch(/innerHTML/);
-    const json = html.match(/<script type="application\/json" id="vault-data">([\s\S]*?)<\/script>/)![1];
-    expect(JSON.parse(json).data.beyblades[0].name).toBe('</script><img src=x onerror=alert(1)>');
   });
 });

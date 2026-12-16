@@ -10,6 +10,10 @@ await win.waitForSelector('.sidebar');
 await win.evaluate(() => { if (!localStorage.getItem('bxv:language')) { localStorage.setItem('bxv:language', 'es'); localStorage.setItem('bxv:legalSeen', '1'); location.reload(); } }).catch(() => {});
 await win.waitForTimeout(800); await win.waitForSelector('.sidebar');
 const call = async (m, ...a) => { const r = await win.evaluate(([m, a]) => window.vault.call(m, a), [m, a]); if (!r.ok) throw new Error(m + ': ' + JSON.stringify(r)); return r.data; };
+// La prueba se hace en español aunque otra prueba haya dejado otro idioma.
+await call('settings.set', { language: 'es' });
+await win.evaluate(() => { localStorage.setItem('bxv:language', 'es'); location.reload(); });
+await win.waitForTimeout(800); await win.waitForSelector('.sidebar');
 // El diálogo de guardar se sustituye por una ruta fija de prueba.
 const file = path.join(out, 'movil-e2e.html');
 await app.evaluate(({ dialog }, f) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: f }); }, file);
@@ -22,7 +26,7 @@ await btn.scrollIntoViewIfNeeded(); await win.screenshot({ path: out + '/pocket-
 await btn.click(); await win.waitForTimeout(1500);
 console.log('toast:', await win.locator('.toast').last().textContent().catch(() => 'ninguno'));
 const html = fs.readFileSync(file, 'utf8');
-const data = JSON.parse(html.match(/id="vault-data">([\s\S]*?)<\/script>/)[1]).data;
-console.log('archivo', fs.statSync(file).size, 'bytes · beyblades', data.beyblades.length, '· piezas', data.pieces.length, '· builds', data.builds.length);
+const cards = (html.match(/class="card"/g) || []).length;
+console.log("archivo", fs.statSync(file).size, "bytes · tarjetas", cards);
 console.log('errores UI:', errors);
 await app.close();
