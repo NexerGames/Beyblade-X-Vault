@@ -306,6 +306,7 @@ export function createApi(app: VaultApp) {
     'builds.addBattle': (id: number, r: { battleDate: string; result: 'win' | 'loss' | 'draw'; finishType?: string | null; opponent?: string | null; notes?: string | null }) => builds.addBattle(db(), id, r),
     'builds.deleteBattle': (battleId: number) => builds.deleteBattle(db(), battleId),
     'builds.assemble': (id: number, beyId: number, opts?: { allowTakeFromOther?: boolean; allowReserved?: boolean }) => builds.assembleBuild(db(), id, beyId, opts),
+    'builds.mountCombo': (input: builds.MountComboInput) => builds.mountCombo(db(), input),
     'builds.shared': () => builds.sharedPartWarnings(db()),
     'builds.compare': (ids: number[]) => builds.compareBuilds(db(), ids),
 

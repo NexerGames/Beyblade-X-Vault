@@ -2724,3 +2724,11 @@ table.table {
   font-family: var(--mono);
   font-size: 12px;
 }
+
+/* Montar una combinación de Competitivo */
+.mount-parts { display: flex; flex-direction: column; gap: 8px; }
+.mount-part { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.mount-part .thumb { flex: 0 0 auto; }
+.mount-summary { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
+.mount-summary .warn-line { color: var(--warn); }
+.mount-summary .ok-line { color: var(--ok); }

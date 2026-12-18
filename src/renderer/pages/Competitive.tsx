@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, ChevronDown, ChevronRight, ExternalLink, FlaskConical, Info, MapPin, RefreshCw, Search, Trophy, Users, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronRight, ExternalLink, FlaskConical, Info, MapPin, RefreshCw, Search, Trophy, Users, Wrench, XCircle } from 'lucide-react';
 import { call } from '../lib/api';
 import { useData, useDebounced, useLocalState } from '../lib/hooks';
 import { fmtDate, fmtRelative } from '../lib/format';
 import { Alert, Empty, Loading, Spinner, Tabs, VaultImg, useErrorHandler, useToast } from '../components/ui';
 
 import { t as tr } from '../i18n';
+import { MountComboModal, type MountableCombo } from '../components/MountCombo';
 
 type Period = '30d' | '90d' | 'all';
 type Combo = Awaited<ReturnType<typeof call<'meta.combos'>>>[number];
@@ -73,6 +74,23 @@ function Availability({ a, missing, parts }: { a: string; missing: string[]; par
         </React.Fragment>
       ))}
     </span>
+  );
+}
+
+/** Botón "Montar": sólo si tienes todas las piezas. */
+function MountButton({ combo, availability, onMount }: { combo: MountableCombo; availability: string; onMount: (c: MountableCombo) => void }) {
+  if (availability === 'missing' || combo.parts.some((p) => !p.partId)) return null;
+  return (
+    <button
+      className="btn sm primary"
+      onClick={(e) => {
+        e.stopPropagation();
+        onMount(combo);
+      }}
+      title={tr("Montar esta combinación en uno de tus Beyblades (elige de dónde sale cada pieza)")}
+    >
+      <Wrench size={13} /> {tr("Montar")}
+    </button>
   );
 }
 
@@ -193,6 +211,7 @@ function CombosTab({ period }: { period: Period }) {
     () => call('meta.combos', { period, search: dq || undefined, tier: tier || undefined, type: type || undefined, availability: (avail || undefined) as any, minTopCuts: minCuts || undefined, sort, limit: 300 }),
     [period, dq, tier, type, avail, minCuts, sort],
   );
+  const [mount, setMount] = useState<MountableCombo | null>(null);
   const create = async (key: string) => {
     try {
       const id = await call('meta.createBuild', period, key);
@@ -294,9 +313,12 @@ function CombosTab({ period }: { period: Period }) {
                     <Availability a={c.availability} missing={c.missing} parts={c.parts} />
                   </td>
                   <td>
-                    <button className="btn sm" onClick={() => create(c.key)} title={tr("Crear una build teórica con esta combinación")}>
-                      <FlaskConical size={13} /> {tr("Build")}
-                    </button>
+                    <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                      <MountButton combo={c} availability={c.availability} onMount={setMount} />
+                      <button className="btn sm" onClick={() => create(c.key)} title={tr("Crear una build teórica con esta combinación")}>
+                        <FlaskConical size={13} /> {tr("Build")}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -304,6 +326,7 @@ function CombosTab({ period }: { period: Period }) {
           </table>
         </div>
       )}
+      {mount && <MountComboModal combo={mount} onClose={() => setMount(null)} />}
     </>
   );
 }
@@ -312,6 +335,7 @@ function BladesTab({ period }: { period: Period }) {
   const { data, loading } = useData(() => call('meta.blades', period), [period]);
   const [onlyOwned, setOnlyOwned] = useState(false);
   const [showUntiered, setShowUntiered] = useState(false);
+  const [mount, setMount] = useState<MountableCombo | null>(null);
   const navigate = useNavigate();
   if (loading && !data) return <Loading />;
   if (!data?.length) return <Empty title={tr("Sin datos de Blades para este periodo")} />;
@@ -336,7 +360,8 @@ function BladesTab({ period }: { period: Period }) {
         {b.bestCombo && (
           <div className="small" style={{ marginTop: 4 }}>
             <span className="muted">{tr("Mejor combo:")}</span> <b>{b.bestCombo.displayName}</b>{' '}
-            <Availability a={b.bestCombo.availability} missing={b.bestCombo.missing} parts={b.bestCombo.parts} />
+            <Availability a={b.bestCombo.availability} missing={b.bestCombo.missing} parts={b.bestCombo.parts} />{' '}
+            <MountButton combo={{ ...b.bestCombo, bladeType: b.type }} availability={b.bestCombo.availability} onMount={setMount} />
           </div>
         )}
       </div>
@@ -380,6 +405,7 @@ function BladesTab({ period }: { period: Period }) {
           {showUntiered && <div className="tier-items">{untiered.map(card)}</div>}
         </div>
       )}
+      {mount && <MountComboModal combo={mount} onClose={() => setMount(null)} />}
     </>
   );
 }
@@ -442,6 +468,7 @@ function TournamentsTab() {
 
 function TournamentDetail({ id }: { id: string }) {
   const { data, loading } = useData(() => call('meta.tournament', id), [id]);
+  const [mount, setMount] = useState<MountableCombo | null>(null);
   if (loading && !data) return <div style={{ padding: 14 }}><Loading /></div>;
   if (!data) return null;
   const rows = data.top ?? [{ placement: 1, player: null, combos: data.winner }];
@@ -460,6 +487,7 @@ function TournamentDetail({ id }: { id: string }) {
                 <b style={{ minWidth: 200, fontStyle: 'italic' }}>{c.displayName}</b>
                 <PartChips parts={c.parts} />
                 <Availability a={c.availability} missing={c.missing} parts={c.parts} />
+                <MountButton combo={c} availability={c.availability} onMount={setMount} />
               </div>
             ))}
           </div>
@@ -470,6 +498,7 @@ function TournamentDetail({ id }: { id: string }) {
           <ExternalLink size={11} /> {tr("Ver el resultado original en la WBO")}
         </a>
       )}
+      {mount && <MountComboModal combo={mount} onClose={() => setMount(null)} />}
     </div>
   );
 }

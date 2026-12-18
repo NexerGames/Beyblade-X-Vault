@@ -347,3 +347,62 @@ export function sharedPartWarnings(db: Db) {
 export function compareBuilds(db: Db, ids: number[]) {
   return ids.map((id) => getBuild(db, id));
 }
+
+export interface MountComboInput {
+  /** Nombre de la combinación (p. ej. "WizardRod 1-60 Hexa"). */
+  name: string;
+  strategy?: string | null;
+  description?: string | null;
+  /** Beyblade donde se monta. */
+  beybladeId: number;
+  /** Unidad física elegida para cada ranura de la combinación. */
+  pieces: Partial<Record<Slot, number>>;
+  /** Guardar también la combinación en Mis builds (si ya existe una igual, se reutiliza). */
+  saveBuild?: boolean;
+}
+
+/**
+ * Monta una combinación (de Competitivo) en un Beyblade con las unidades elegidas.
+ * Las piezas montadas en otros Beyblades se mueven (esa ranura queda vacía) y las ranuras del
+ * Beyblade destino que no forman parte de la combinación quedan libres.
+ */
+export function mountCombo(db: Db, input: MountComboInput) {
+  const slots = Object.keys(input.pieces) as Slot[];
+  assert(slots.length > 0, 'invalid', tc("La combinación no tiene piezas"));
+  return db.tx(() => {
+    const components: Partial<Record<Slot, { partId: number }>> = {};
+    for (const slot of slots) {
+      assert(SLOTS.includes(slot), 'invalid_slot', tc("Ranura no válida: {0}", slot));
+      const r = db.get<any>('SELECT part_id, status FROM physical_pieces WHERE id = ?', input.pieces[slot]);
+      assert(r, 'not_found', tc("Pieza física no encontrada"));
+      components[slot] = { partId: r.part_id };
+    }
+    // Ranuras del destino que no usa la combinación (p. ej. un Lock Chip al montar un combo BX).
+    const target: Partial<Record<Slot, number | null>> = { ...input.pieces };
+    for (const c of db.all<any>('SELECT slot FROM current_configurations WHERE beyblade_id = ?', input.beybladeId)) {
+      if (!(c.slot in target)) target[c.slot as Slot] = null;
+    }
+    const result = applyConfiguration(db, input.beybladeId, target, { allowTakeFromOther: true, allowReserved: true, summaryPrefix: tc("Montado el combo \"{0}\"", input.name) });
+
+    let buildId: number | null = null;
+    let buildCreated = false;
+    if (input.saveBuild) {
+      const want = slots.map((s) => `${s}:${components[s]!.partId}`).sort().join('|');
+      const existing = db
+        .all<any>(`SELECT build_id, GROUP_CONCAT(slot || ':' || part_id, '|') k FROM (SELECT * FROM build_components ORDER BY slot, part_id) GROUP BY build_id`)
+        .find((b) => String(b.k).split('|').sort().join('|') === want);
+      if (existing) buildId = existing.build_id;
+      else {
+        buildId = createBuild(db, {
+          name: input.name,
+          strategy: input.strategy && (STRATEGIES as readonly string[]).includes(input.strategy) ? input.strategy : 'balance',
+          mode: 'theoretical',
+          description: input.description ?? null,
+          components,
+        });
+        buildCreated = true;
+      }
+    }
+    return { ...result, buildId, buildCreated };
+  });
+}
