@@ -47,6 +47,19 @@ try {
   const b = builds.find((x) => x.name === combo.displayName);
   console.log('build guardada:', !!b, b?.mode);
   await win.screenshot({ path: out + '/mount-after.png' });
+  // Dentro de la build: "Desmontar de …" muestra a dónde vuelve cada pieza y las devuelve.
+  await win.evaluate((x) => (location.hash = x), '#/builds/' + b.id);
+  await win.waitForTimeout(1500);
+  const ub = win.locator('button', { hasText: 'Desmontar de AAA Destino prueba' });
+  console.log('botón desmontar en la build:', await ub.count());
+  await ub.click(); await win.waitForSelector('.disasm-row'); await win.waitForTimeout(500);
+  console.log('filas:', await win.locator('.disasm-row').evaluateAll((r) => r.map((x) => x.innerText.replace(/\s+/g, ' ').trim())));
+  await win.screenshot({ path: out + '/disassemble-modal.png' });
+  await win.locator('.modal-foot .btn.primary').click(); await win.waitForTimeout(1500);
+  console.log('toast desmontar:', await win.locator('.toast').last().textContent().catch(() => 'ninguno'));
+  const t2 = await call('collection.beyblade', targetId), d2 = await call('collection.beyblade', donorId);
+  console.log('tras desmontar → destino:', t2.currentText, '· donante:', d2.currentText, '· donante de fábrica:', d2.isOriginal);
+  console.log('botón tras desmontar:', await win.locator('button', { hasText: 'Desmontar de' }).count());
   if (b) await call('builds.delete', b.id);
 } finally {
   // Primero el destino (libera las piezas del donante que lleva montadas) y luego el donante con sus piezas.

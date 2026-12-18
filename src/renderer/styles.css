@@ -2732,3 +2732,14 @@ table.table {
 .mount-summary { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
 .mount-summary .warn-line { color: var(--warn); }
 .mount-summary .ok-line { color: var(--ok); }
+
+/* Desmontar: a dónde vuelve cada pieza */
+.disasm-rows { display: flex; flex-direction: column; gap: 8px; }
+.disasm-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 24px minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.disasm-piece { min-width: 0; display: flex; flex-direction: column; }
+.disasm-arrow { color: var(--muted, #8a93ab); }
+.disasm-arrow.home { color: var(--ok); }
+.disasm-row .dest { display: flex; flex-direction: column; min-width: 0; padding: 6px 10px; border-radius: 8px; }
+.disasm-row .dest.home { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+.disasm-row .dest.home .small { color: var(--text, inherit); opacity: 0.8; }
+.disasm-row .dest.free .small { color: var(--muted, #8a93ab); }

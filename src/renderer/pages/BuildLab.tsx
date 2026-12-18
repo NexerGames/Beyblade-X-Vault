@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Columns3, Copy, FlaskConical, Lock, Pencil, Plus, Search, Share2, Swords, Trash2, Trophy, Unlock, Wrench } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Columns3, Copy, FlaskConical, Lock, Pencil, Plus, Search, Share2, Swords, Trash2, Trophy, Unlock, Wrench, Undo2 } from 'lucide-react';
 import { ApiError, call } from '../lib/api';
 import { useData, useDebounced } from '../lib/hooks';
 import { fmtDate, todayIso } from '../lib/format';
@@ -11,6 +11,7 @@ import { LayoutSelect, PartPicker, PiecePicker, layoutSlots } from '../component
 import { FINISH_LABEL, KIND_LABEL, STRATEGIES, STRATEGY_LABEL, layoutForSlots, type Slot } from '../../shared/constants';
 
 import { t as tr } from '../i18n';
+import { DisassembleModal } from '../components/DisassembleModal';
 
 type Build = Awaited<ReturnType<typeof call<'builds.get'>>>;
 
@@ -349,6 +350,8 @@ export function BuildDetail() {
   const [edit, setEdit] = useState(false);
   const [share, setShare] = useState(false);
   const [assemble, setAssemble] = useState(false);
+  const { data: mountedOn } = useData(() => call('builds.mountedOn', id), [id]);
+  const [unmount, setUnmount] = useState<{ id: number; name: string } | null>(null);
   const [battle, setBattle] = useState({ battleDate: todayIso(), result: 'win' as 'win' | 'loss' | 'draw', finishType: '', opponent: '', notes: '' });
   const onError = useErrorHandler();
   const toast = useToast();
@@ -442,6 +445,11 @@ export function BuildDetail() {
             <button className="btn" onClick={() => setAssemble(true)} disabled={b.mode !== 'active'} title={b.mode !== 'active' ? tr("Activa la build primero") : ''}>
               <Wrench size={15} /> {tr("Montar en un Beyblade")}
             </button>
+            {(mountedOn ?? []).map((m) => (
+              <button key={m.id} className="btn" onClick={() => setUnmount(m)} title={tr("Desmontar y ver a dónde vuelve cada pieza")}>
+                <Undo2 size={15} /> {tr("Desmontar de {0}", m.name)}
+              </button>
+            ))}
             <button className="btn" onClick={duplicate}>
               <Copy size={15} /> {tr("Duplicar")}
             </button>
@@ -554,6 +562,7 @@ export function BuildDetail() {
       </div>
       {edit && <BuildEditor id={id} onClose={() => setEdit(false)} />}
       {assemble && <AssembleModal build={b} onClose={() => setAssemble(false)} />}
+      {unmount && <DisassembleModal beybladeId={unmount.id} beybladeName={unmount.name} onClose={() => setUnmount(null)} />}
     </div>
   );
 }

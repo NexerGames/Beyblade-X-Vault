@@ -279,7 +279,8 @@ export function createApi(app: VaultApp) {
     // Montajes
     'assembly.check': (beyId: number, target: Parts<number | null>) => assembly.checkConfiguration(db(), beyId, target),
     'assembly.apply': (beyId: number, target: Parts<number | null>, opts?: assembly.ApplyOptions) => assembly.applyConfiguration(db(), beyId, target, opts),
-    'assembly.disassemble': (beyId: number) => assembly.disassemble(db(), beyId),
+    'assembly.disassemble': (beyId: number, opts?: { returnHome?: boolean }) => assembly.disassemble(db(), beyId, opts),
+    'assembly.previewDisassemble': (beyId: number) => assembly.previewDisassemble(db(), beyId),
     'assembly.swap': (a: number, b: number, slot: Slot) => assembly.swapSlot(db(), a, b, slot),
     'assembly.previewRestore': (beyId: number) => assembly.previewRestore(db(), beyId),
     'assembly.restore': (beyId: number, opts?: assembly.RestoreOptions) => assembly.restoreOriginal(db(), beyId, opts),
@@ -307,6 +308,7 @@ export function createApi(app: VaultApp) {
     'builds.deleteBattle': (battleId: number) => builds.deleteBattle(db(), battleId),
     'builds.assemble': (id: number, beyId: number, opts?: { allowTakeFromOther?: boolean; allowReserved?: boolean }) => builds.assembleBuild(db(), id, beyId, opts),
     'builds.mountCombo': (input: builds.MountComboInput) => builds.mountCombo(db(), input),
+    'builds.mountedOn': (id: number) => builds.buildMountedOn(db(), id),
     'builds.shared': () => builds.sharedPartWarnings(db()),
     'builds.compare': (ids: number[]) => builds.compareBuilds(db(), ids),
 

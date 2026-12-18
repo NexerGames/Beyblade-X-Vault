@@ -1305,5 +1305,21 @@
  "{0} se quedará sin {1} ({2})": "{0} will be left without its {1} ({2})",
  "¿De dónde coges cada pieza?": "Where does each part come from?",
  "¿En qué Beyblade lo montas?": "Which Beyblade do you mount it on?",
- "ya estaba en Mis builds": "already in My builds"
+ "ya estaba en Mis builds": "already in My builds",
+ "Así queda cada pieza. Te sirve también para saber dónde guardarla en la vida real.": "This is where each part goes. It also tells you where to put it away in real life.",
+ "Desmontar de {0}": "Disassemble from {0}",
+ "Desmontar y ver a dónde vuelve cada pieza": "Disassemble and see where each part goes back",
+ "Desmontar {0}": "Disassemble {0}",
+ "Devolver cada pieza a su Beyblade de fábrica (si tiene la ranura vacía)": "Return each part to its factory Beyblade (if that slot is empty)",
+ "El montaje de fábrica no se modifica: podrás restaurarlo cuando quieras.": "The factory setup doesn't change: you can restore it whenever you want.",
+ "Es de este Beyblade": "It belongs to this Beyblade",
+ "Es de {0}": "It belongs to {0}",
+ "Es de {0}, pero ahora lleva {1}": "It belongs to {0}, but that one now has {1}",
+ "Este Beyblade no tiene piezas montadas.": "This Beyblade has no parts mounted.",
+ "Pieza devuelta a su Beyblade de fábrica": "Part returned to its factory Beyblade",
+ "Pieza suelta (no viene con ningún Beyblade)": "Loose part (didn't come with any Beyblade)",
+ "Queda libre": "Stays free",
+ "se monta en su ranura {0}": "goes into its {0} slot",
+ "{0} desmontado": "{0} disassembled",
+ "{0} piezas devueltas a su sitio": "{0} parts returned to their place"
 }

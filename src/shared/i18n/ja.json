@@ -1305,5 +1305,21 @@
  "{0} se quedará sin {1} ({2})": "{0} は {1}（{2}）がなくなります",
  "¿De dónde coges cada pieza?": "各パーツをどこから取りますか？",
  "¿En qué Beyblade lo montas?": "どのベイブレードに組み立てますか？",
- "ya estaba en Mis builds": "すでにマイビルドにあります"
+ "ya estaba en Mis builds": "すでにマイビルドにあります",
+ "Así queda cada pieza. Te sirve también para saber dónde guardarla en la vida real.": "各パーツの行き先です。実物をどこに戻すかの目安にもなります。",
+ "Desmontar de {0}": "{0} から分解",
+ "Desmontar y ver a dónde vuelve cada pieza": "分解して各パーツの戻り先を確認",
+ "Desmontar {0}": "{0} を分解",
+ "Devolver cada pieza a su Beyblade de fábrica (si tiene la ranura vacía)": "各パーツを出荷時のベイブレードに戻す（スロットが空いている場合）",
+ "El montaje de fábrica no se modifica: podrás restaurarlo cuando quieras.": "出荷時の構成は変わりません。いつでも元に戻せます。",
+ "Es de este Beyblade": "このベイブレードのパーツです",
+ "Es de {0}": "{0} のパーツです",
+ "Es de {0}, pero ahora lleva {1}": "{0} のパーツですが、今は {1} が付いています",
+ "Este Beyblade no tiene piezas montadas.": "このベイブレードにはパーツが付いていません。",
+ "Pieza devuelta a su Beyblade de fábrica": "パーツを出荷時のベイブレードに戻しました",
+ "Pieza suelta (no viene con ningún Beyblade)": "単品パーツ（どのベイブレードにも付属していない）",
+ "Queda libre": "空きになります",
+ "se monta en su ranura {0}": "{0} スロットに装着",
+ "{0} desmontado": "{0} を分解しました",
+ "{0} piezas devueltas a su sitio": "{0} 個のパーツを元の場所に戻しました"
 }

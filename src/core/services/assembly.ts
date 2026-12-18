@@ -254,11 +254,78 @@ export function applyConfiguration(db: Db, beyId: number, target: Partial<Record
 }
 
 /** Desmonta todas las piezas del Beyblade (quedan libres). */
-export function disassemble(db: Db, beyId: number) {
-  const cur = currentConfig(db, beyId);
-  const target: Partial<Record<Slot, null>> = {};
-  for (const c of cur) target[c.slot] = null;
-  return applyConfiguration(db, beyId, target, { summaryPrefix: 'Beyblade desmontado' });
+export interface DisassembleRow {
+  slot: Slot;
+  pieceId: number;
+  code: string | null;
+  partName: string;
+  imageId: number | null;
+  imageUrl: string | null;
+  /**
+   * A dónde va la pieza al desmontar:
+   * 'home' vuelve a su Beyblade de fábrica · 'own' es de este Beyblade (queda suelta junto a él) ·
+   * 'occupied' su Beyblade de fábrica ya tiene otra pieza en esa ranura · 'loose' no viene de ningún Beyblade.
+   */
+  dest: 'home' | 'own' | 'occupied' | 'loose';
+  homeId: number | null;
+  homeName: string | null;
+  homeSlot: Slot | null;
+  /** Pieza que ocupa la ranura de su Beyblade de fábrica (dest = 'occupied'). */
+  occupiedBy: string | null;
+  /** Pack/set del que salió la pieza y ubicación que le hayas puesto en el inventario. */
+  packName: string | null;
+  location: string | null;
+}
+
+/** Beyblade de fábrica de una unidad física (según la versión más reciente de su montaje original). */
+function factoryHome(db: Db, pieceId: number): { id: number; name: string; slot: Slot } | null {
+  const r = db.get<any>(
+    `SELECT oc.beyblade_id, b.name, occ.slot FROM original_configuration_components occ
+     JOIN original_configurations oc ON oc.id = occ.config_id
+     JOIN collection_beyblades b ON b.id = oc.beyblade_id
+     WHERE occ.piece_id = ? AND b.status = 'active'
+       AND oc.version = (SELECT MAX(version) FROM original_configurations x WHERE x.beyblade_id = oc.beyblade_id)
+     ORDER BY oc.id DESC LIMIT 1`,
+    pieceId,
+  );
+  return r ? { id: r.beyblade_id, name: r.name, slot: r.slot } : null;
+}
+
+/** Qué pasará con cada pieza al desmontar el Beyblade (a dónde vuelve). */
+export function previewDisassemble(db: Db, beyId: number): DisassembleRow[] {
+  return currentConfig(db, beyId).map((c) => {
+    const home = factoryHome(db, c.pieceId!);
+    const extra = db.get<any>('SELECT cp.name pack_name, pp.location FROM physical_pieces pp LEFT JOIN collection_packs cp ON cp.id = pp.origin_pack_id WHERE pp.id = ?', c.pieceId);
+    const base = {
+      packName: (extra?.pack_name as string | null) ?? null,
+      location: (extra?.location as string | null) ?? null, slot: c.slot, pieceId: c.pieceId!, code: c.code, partName: c.partName, imageId: c.imageId ?? null, imageUrl: c.imageUrl ?? null, homeId: home?.id ?? null, homeName: home?.name ?? null, homeSlot: home?.slot ?? null, occupiedBy: null as string | null };
+    if (!home) return { ...base, dest: 'loose' as const };
+    if (home.id === beyId) return { ...base, dest: 'own' as const };
+    const occ = currentConfig(db, home.id).find((x) => x.slot === home.slot);
+    if (occ) return { ...base, dest: 'occupied' as const, occupiedBy: occ.partName };
+    return { ...base, dest: 'home' as const };
+  });
+}
+
+/**
+ * Desmonta el Beyblade. Con returnHome, cada pieza prestada vuelve a la ranura vacía de su Beyblade de fábrica;
+ * el resto queda libre en el inventario.
+ */
+export function disassemble(db: Db, beyId: number, opts: { returnHome?: boolean } = {}) {
+  return db.tx(() => {
+    const rows = previewDisassemble(db, beyId);
+    const target: Partial<Record<Slot, null>> = {};
+    for (const r of rows) target[r.slot] = null;
+    const result = applyConfiguration(db, beyId, target, { summaryPrefix: 'Beyblade desmontado' });
+    const returned: DisassembleRow[] = [];
+    if (opts.returnHome) {
+      for (const r of rows.filter((x) => x.dest === 'home')) {
+        applyConfiguration(db, r.homeId!, { [r.homeSlot!]: r.pieceId }, { summaryPrefix: tc("Pieza devuelta a su Beyblade de fábrica") });
+        returned.push(r);
+      }
+    }
+    return { ...result, returned };
+  });
 }
 
 /** Intercambia la pieza de una ranura entre dos Beyblades. */

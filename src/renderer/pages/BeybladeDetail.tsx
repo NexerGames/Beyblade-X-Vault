@@ -11,6 +11,7 @@ import { HistoryTimeline } from '../components/HistoryTimeline';
 import { KIND_LABEL, SLOTS, type Slot } from '../../shared/constants';
 
 import { t as tr } from '../i18n';
+import { DisassembleModal } from '../components/DisassembleModal';
 
 type Bey = Awaited<ReturnType<typeof call<'collection.beyblade'>>>;
 
@@ -22,6 +23,7 @@ export function BeybladeDetail() {
   const { data: tags } = useData(() => call('tags.list'), []);
   const [changeSlot, setChangeSlot] = useState<Slot | null>(null);
   const [restoring, setRestoring] = useState(false);
+  const [disassembling, setDisassembling] = useState(false);
   const [correcting, setCorrecting] = useState(false);
   const [swapping, setSwapping] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -53,15 +55,7 @@ export function BeybladeDetail() {
   const cmp = bey.comparison;
   const slotsShown = cmp.slots.map((s) => s.slot);
 
-  const disassemble = async () => {
-    if (!(await confirm({ title: tr("Desmontar Beyblade"), message: tr("Todas las piezas de {0} quedarán libres en el inventario. El montaje original no se modifica.", bey.name), confirmText: tr("Desmontar") }))) return;
-    try {
-      await call('assembly.disassemble', id);
-      toast('ok', tr("Beyblade desmontado"));
-    } catch (e) {
-      onError(e);
-    }
-  };
+  const disassemble = () => setDisassembling(true);
 
   const canRestore = bey.hasOriginal && !bey.isOriginal;
   hotkeys.current = {
@@ -272,6 +266,7 @@ export function BeybladeDetail() {
 
       {changeSlot && <ChangePieceModal bey={bey} slot={changeSlot} onClose={() => setChangeSlot(null)} />}
       {restoring && <RestoreModal beyId={id} name={bey.name} onClose={() => setRestoring(false)} />}
+      {disassembling && <DisassembleModal beybladeId={id} beybladeName={bey.name} onClose={() => setDisassembling(false)} />}
       {correcting && <CorrectOriginalModal bey={bey} onClose={() => setCorrecting(false)} />}
       {swapping && <SwapModal bey={bey} onClose={() => setSwapping(false)} />}
       {editing && <EditBeyModal bey={bey} onClose={() => setEditing(false)} />}

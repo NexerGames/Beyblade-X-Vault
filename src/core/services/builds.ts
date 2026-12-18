@@ -406,3 +406,18 @@ export function mountCombo(db: Db, input: MountComboInput) {
     return { ...result, buildId, buildCreated };
   });
 }
+
+/** Beyblades que ahora mismo llevan montada exactamente esta build (mismas piezas en las mismas ranuras). */
+export function buildMountedOn(db: Db, buildId: number): { id: number; name: string }[] {
+  const want = db.all<any>('SELECT slot, part_id FROM build_components WHERE build_id = ?', buildId);
+  if (!want.length) return [];
+  const key = (rows: { slot: string; part_id: number }[]) => rows.map((r) => `${r.slot}:${r.part_id}`).sort().join('|');
+  const wanted = key(want);
+  const candidates = db.all<any>(
+    `SELECT DISTINCT b.id, b.name FROM current_configurations cc JOIN collection_beyblades b ON b.id = cc.beyblade_id
+     JOIN physical_pieces pp ON pp.id = cc.piece_id WHERE b.status = 'active' AND cc.slot = ? AND pp.part_id = ?`,
+    want[0].slot,
+    want[0].part_id,
+  );
+  return candidates.filter((b) => key(db.all<any>('SELECT cc.slot, pp.part_id FROM current_configurations cc JOIN physical_pieces pp ON pp.id = cc.piece_id WHERE cc.beyblade_id = ?', b.id)) === wanted).map((b) => ({ id: b.id, name: b.name }));
+}
